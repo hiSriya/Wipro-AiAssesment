@@ -18,6 +18,7 @@ webrtc = ["aiortc"]
 device = ["sounddevice", "numpy"]
 vad = ["silero-vad"]
 vision = ["torch", "transformers", "pillow"]
+local_phase3 = ["torch", "transformers", "accelerate", "qwen-vl-utils", "kokoro", "misaki", "soundfile"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -88,6 +88,72 @@ class VisualContext:
     selection_reasons: dict[int, tuple[str, ...]] = field(default_factory=dict)
 
 
+@dataclass(frozen=True, slots=True)
+class MultimodalRequest:
+    """Bounded request sent from Phase 3 to a VLM adapter."""
+
+    session_id: str
+    transcript: str
+    visual_context: VisualContext | None
+    conversation_context: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class PartialText:
+    """Incremental text emitted by a VLM adapter."""
+
+    sequence_id: int
+    text: str
+    is_final: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class AudioChunk:
+    """Ordered audio bytes emitted by a TTS adapter."""
+
+    sequence_id: int
+    text: str
+    payload: bytes
+    sample_rate: int = 16_000
+    channels: int = 1
+
+
+@dataclass(slots=True)
+class Phase3Metrics:
+    """Timing and ordering observations for one response pipeline run."""
+
+    response_started_at: float | None = None
+    first_text_at: float | None = None
+    first_audio_at: float | None = None
+    response_completed_at: float | None = None
+    text_segment_count: int = 0
+    audio_chunk_count: int = 0
+    provider_errors: int = 0
+    cancelled: bool = False
+
+    @property
+    def ttfab_ms(self) -> float | None:
+        if self.response_started_at is None or self.first_audio_at is None:
+            return None
+        return (self.first_audio_at - self.response_started_at) * 1000
+
+    @property
+    def total_response_ms(self) -> float | None:
+        if self.response_started_at is None or self.response_completed_at is None:
+            return None
+        return (self.response_completed_at - self.response_started_at) * 1000
+
+
+@dataclass(frozen=True, slots=True)
+class Phase3Result:
+    """Completed or cancelled output from the Phase 3 orchestrator."""
+
+    partial_text: tuple[PartialText, ...]
+    audio_chunks: tuple[AudioChunk, ...]
+    final_text: str
+    metrics: Phase3Metrics
+
+
 @dataclass(slots=True)
 class Phase2Metrics:
     """Runtime counters produced by the visual buffer and selector."""

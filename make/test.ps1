@@ -26,6 +26,10 @@ if ($Target -eq "phase1") {
     $Paths = @("tests/unit/phase2", "tests/integration/test_phase2_pipeline.py")
 } elseif ($Target -eq "phase2-compare") {
     $Paths = @("tests/unit/phase2", "tests/integration/test_phase2_pipeline.py")
+} elseif ($Target -eq "phase3") {
+    $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
+} elseif ($Target -eq "phase3-real") {
+    $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
 } elseif ($Target -eq "vad-compare") {
     $Paths = @("tests/unit/phase1")
 } elseif ($Target -eq "ava") {
@@ -79,6 +83,12 @@ try {
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } elseif ($Target -eq "phase2-compare") {
         & $Python -m scripts.evaluate_visual_backends
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase3") {
+        & $Python -m scripts.benchmark_phase3
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase3-real") {
+        & $Python -m scripts.evaluate_local_models
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } elseif ($Target -eq "vad-compare") {
         & $Python -m scripts.evaluate_vad_backends
