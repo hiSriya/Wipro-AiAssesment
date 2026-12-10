@@ -1,0 +1,27 @@
+Wipro-AiAssesment/
+├── Problem_Statement.md
+├── PROJECT_PLAN.md
+├── ARCHITECTURE.md
+├── README.md
+├── TECHNOLOGY_STACK.txt
+├── TESTING_STRATEGY.txt
+├── configs/                 # YAML configuration; no secrets
+├── data/input/              # synthetic/consented media fixtures
+├── data/output/             # local generated outputs; normally gitignored
+├── docs/phases/             # phase-by-phase implementation and acceptance criteria
+├── make/                    # common PowerShell test dispatcher
+├── reports/metrics/         # JSON/CSV benchmark results
+├── scripts/                 # repeatable test and benchmark entry points
+├── src/
+│   ├── common/              # contracts, clock, config, bounded event bus
+│   ├── phase1_ingestion/    # transport, VAD, session lifecycle
+│   ├── phase2_visual/       # buffer, frame selection, token budget
+│   ├── phase3_inference/    # orchestration, segmentation, memory
+│   ├── phase4_barge_in/     # interruption state machine and cancellation
+│   ├── adapters/            # VLM/TTS/transport interfaces and fakes
+│   └── api/                 # WebSocket/WebRTC-facing endpoints
+└── tests/
+    ├── unit/phase1..phase4/ # one focused test scenario per file
+    ├── integration/         # fake-adapter end-to-end tests
+    ├── benchmarks/          # TTFAB and cancellation benchmarks
+    └── fixtures/             # documented synthetic/consented inputs

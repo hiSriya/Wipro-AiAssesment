@@ -1,0 +1,24 @@
+[project]
+name = "realtime-multimodal-voice-agent"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "pydantic>=2",
+  "pyyaml",
+  "opencv-python",
+  "numpy",
+  "sounddevice",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "pytest-asyncio", "hypothesis", "pytest-benchmark"]
+webrtc = ["aiortc"]
+device = ["sounddevice", "numpy"]
+vad = ["silero-vad"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

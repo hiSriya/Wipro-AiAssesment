@@ -1,0 +1,14 @@
+{
+  "source_url": "https://s3.amazonaws.com/ava-dataset/annotations/ava_speech_labels_v1.csv",
+  "imported_at": "2026-12-10T20:18:32.613446+00:00",
+  "annotation_file": "data\\external\\ava_speech\\annotations\\ava_speech_labels_v1.csv",
+  "video_count": 160,
+  "row_count": 39874,
+  "labels": {
+    "SPEECH_WITH_NOISE": 10506,
+    "NO_SPEECH": 17624,
+    "CLEAN_SPEECH": 6433,
+    "SPEECH_WITH_MUSIC": 5311
+  },
+  "media_note": "AVA publishes labels keyed by video_id; audio/video media must be downloaded separately."
+}

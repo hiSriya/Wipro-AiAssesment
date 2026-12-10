@@ -1,0 +1,25 @@
+PHASE 3 — PIPELINED VLM + TTS
+
+Purpose:
+Start multimodal reasoning as soon as enough utterance and visual context are available, then synthesize audio incrementally.
+
+Input:
+Utterance from Phase 1, `VisualContext` from Phase 2, conversation memory, and a cancellation token.
+
+Processing:
+1. Build a compact multimodal request.
+2. Start VLM generation asynchronously and forward partial text as it arrives.
+3. Segment partial text into TTS-safe clauses/sentences.
+4. Start TTS for each segment without waiting for the complete response.
+5. Stream audio chunks to playback and record TTFAB from utterance completion.
+6. Update conversation memory only after the response is committed.
+
+Output:
+Partial text events, audio chunks, final assistant response, timing metrics, and provider errors.
+
+Acceptance tests:
+- first audio is emitted before the full response completes;
+- sequence ordering is preserved;
+- slow model stages do not block ingestion;
+- visual context is included when available and omitted safely when unavailable;
+- TTFAB median and p95 are reported.

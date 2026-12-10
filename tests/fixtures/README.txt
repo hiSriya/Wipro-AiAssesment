@@ -1,0 +1,1 @@
+Fixtures should contain synthetic or consented test media only. Document each fixture's sample rate, frame rate, duration, expected speech intervals, expected scene changes, and privacy status. Keep large recordings out of Git where possible.

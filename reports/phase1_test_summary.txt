@@ -1,0 +1,92 @@
+PHASE 1 TEST AND EVALUATION SUMMARY
+Generated: 2026-12-10T20:18:51.687824+00:00
+
+AUTOMATED TESTS
+Input: Phase 1 unit and integration test modules.
+Expected output: transport, VAD, queue, and session lifecycle tests pass.
+Output: See pytest terminal result; the make runner stops on failure.
+
+SYNTHETIC DATA TESTS
+Test: normal_utterance.wav — speech detection.
+Input: generated 16 kHz PCM with a labelled speech interval.
+Expected: one utterance, speech frames detected, no false positives.
+Test: silence.wav — silence rejection.
+Input: generated zero-amplitude PCM.
+Expected: zero utterances.
+Test: noise.wav — noise rejection.
+Input: generated low-amplitude background noise.
+Expected: zero utterances and no speech detection.
+Test: speech_with_noise.wav — noisy speech detection.
+Input: generated speech mixed with background noise.
+Expected: one utterance and retained speech detection.
+Output for each synthetic test:
+- noise.wav: {"endpoint_timing_error_ms": null, "false_positive_rate": 0.0, "missed_speech_rate": null, "precision": null, "recall": null, "utterances": 0}
+- normal_utterance.wav: {"endpoint_timing_error_ms": 250.0, "false_positive_rate": 0.0, "missed_speech_rate": 0.0, "precision": 1.0, "recall": 1.0, "utterances": 1}
+- silence.wav: {"endpoint_timing_error_ms": null, "false_positive_rate": 0.0, "missed_speech_rate": null, "precision": null, "recall": null, "utterances": 0}
+- speech_with_noise.wav: {"endpoint_timing_error_ms": 250.0, "false_positive_rate": 0.0, "missed_speech_rate": 0.0, "precision": 1.0, "recall": 1.0, "utterances": 1}
+Aggregate output metrics:
+{
+  "true_positive_frames": 140,
+  "false_positive_frames": 0,
+  "false_negative_frames": 0,
+  "true_negative_frames": 360,
+  "precision": 1.0,
+  "recall": 1.0,
+  "false_positive_rate": 0.0,
+  "missed_speech_rate": 0.0,
+  "mean_endpoint_timing_error_ms": 250.0
+}
+
+REAL MICROPHONE AND WEBCAM TEST
+Input: saved local microphone.wav and webcam.mp4 capture with protocol labels.
+Expected: audio is processed into speech events; webcam capture is available.
+Output metrics:
+{
+  "true_positive_frames": 64,
+  "false_positive_frames": 10,
+  "false_negative_frames": 236,
+  "true_negative_frames": 260,
+  "precision": 0.8648648648648649,
+  "recall": 0.21333333333333335,
+  "false_positive_rate": 0.037037037037037035,
+  "missed_speech_rate": 0.7866666666666666,
+  "mean_endpoint_timing_error_ms": 3320.0
+}
+
+REAL WEBRTC LOOPBACK TEST
+Input: saved microphone.wav and webcam.mp4 sent through aiortc peer connections.
+Expected: connected peer, decoded audio/video frames, no receiver errors.
+Output:
+{
+  "connection_state": "connected",
+  "observations": {
+    "audio_frames": 565,
+    "video_frames": 285,
+    "errors": []
+  },
+  "speech_started": 2,
+  "speech_ended": 2,
+  "utterances": 2
+}
+
+AVA-SPEECH EXTERNAL GROUND-TRUTH TEST
+Input: official AVA-Speech labels and matching paired media audio.
+Expected: evaluate only the official AVA annotation window; no synthetic or local-device data.
+Output metrics:
+{
+  "evaluated_video_count": 1,
+  "missing_audio_video_count": 159,
+  "true_positive_frames": 4618,
+  "false_positive_frames": 20561,
+  "false_negative_frames": 4490,
+  "true_negative_frames": 15330,
+  "precision": 0.18340680726001826,
+  "recall": 0.5070267896354853,
+  "false_positive_rate": 0.5728734223064278,
+  "missed_speech_rate": 0.4929732103645147,
+  "mean_endpoint_timing_error_ms": 4955.0
+}
+
+LIMITATIONS
+The real speech labels are based on the timed capture protocol, not independent human annotation.
+For external ground truth, run the evaluator with an annotated dataset such as AVA-Speech.

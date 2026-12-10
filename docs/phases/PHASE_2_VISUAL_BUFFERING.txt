@@ -1,0 +1,25 @@
+PHASE 2 — DYNAMIC VISUAL BUFFERING & TOKEN OPTIMIZATION
+
+Purpose:
+Retain the most useful visual context without sending every webcam frame to the model.
+
+Input:
+Timestamped video frames from Phase 1 and the active conversation state.
+
+Processing:
+1. Resize/normalize frames consistently.
+2. Maintain a bounded time-window ring buffer.
+3. Score frames using time spacing, motion/change, scene change, and optional lightweight image embeddings.
+4. Deduplicate near-identical frames.
+5. Select keyframes within a configurable image/token budget.
+6. Expire stale frames and expose why each selected frame was retained.
+
+Output:
+`VisualContext` containing selected frames, scores, timestamps, estimated token cost, and dropped-frame statistics.
+
+Acceptance tests:
+- static scenes are aggressively reduced;
+- meaningful scene changes are retained;
+- selection never exceeds the configured budget;
+- buffer memory remains bounded;
+- missing or corrupt frames do not stop the pipeline.

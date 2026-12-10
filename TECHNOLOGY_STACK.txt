@@ -1,0 +1,14 @@
+Recommended baseline:
+
+- Python 3.11+ and asyncio for the event-driven pipeline.
+- FastAPI/Uvicorn for HTTP health endpoints and WebSocket streaming.
+- aiortc when browser-native WebRTC is required; WebSocket transport remains useful for the reproducible simulator.
+- PyAV/OpenCV for decoding and resizing video frames.
+- Silero VAD or WebRTC VAD for speech detection; start with a deterministic fake VAD in tests.
+- Pydantic for event/config validation.
+- Provider-neutral VLM and TTS adapter protocols; use local/mock providers for repeatable tests and configure a real provider later.
+- pytest, pytest-asyncio, and hypothesis for unit/integration/property tests.
+- pytest-benchmark or a dedicated asyncio benchmark runner for TTFAB and cancellation metrics.
+- Docker and a pinned requirements/lock file for reproducibility.
+
+Do not hard-code provider API keys. Put secrets in environment variables and keep them out of fixtures, logs, and reports.

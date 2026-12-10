@@ -1,0 +1,25 @@
+PHASE 4 — BARGE-IN & FINAL OPTIMIZATION
+
+Purpose:
+When the user speaks during assistant playback, stop generation and playback immediately and return control to the user.
+
+Input:
+Speech-start event while a response is being generated or played.
+
+Processing:
+1. Detect speech start independently of response completion.
+2. Atomically transition the session to INTERRUPTED.
+3. Cancel VLM, pending TTS, audio queues, and playback.
+4. Flush stale response chunks and acknowledge cancellation.
+5. Start collecting the new utterance.
+6. Measure detection-to-acknowledgement and detection-to-silence times.
+
+Output:
+`BargeInDetected`, `GenerationCancelled`, `PlaybackStopped`, and acknowledgement metrics.
+
+Acceptance tests:
+- interruption during VLM generation;
+- interruption during TTS;
+- interruption between audio chunks;
+- repeated/late cancellation is idempotent;
+- cancellation acknowledgement is under 150 ms in benchmark runs.

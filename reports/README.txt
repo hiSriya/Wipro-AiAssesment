@@ -1,0 +1,1 @@
+Store generated benchmark artifacts here. `reports/metrics/` should contain machine-readable JSON/CSV, while `reports/` may contain the human-readable final report and charts. Do not commit secrets, raw user recordings, or provider responses containing personal data.

@@ -1,0 +1,5 @@
+{
+  "sample_rate": 16000,
+  "frame_ms": 20,
+  "expected_speech_intervals_ms": []
+}

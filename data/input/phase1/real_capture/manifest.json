@@ -1,0 +1,19 @@
+{
+  "sample_rate": 16000,
+  "frame_ms": 20,
+  "duration_seconds": 12,
+  "expected_speech_intervals_ms": [
+    [
+      2000,
+      5000
+    ],
+    [
+      7000,
+      10000
+    ]
+  ],
+  "audio_frames": 570,
+  "video_frames": 285,
+  "camera_index": 0,
+  "source": "local microphone and webcam"
+}
