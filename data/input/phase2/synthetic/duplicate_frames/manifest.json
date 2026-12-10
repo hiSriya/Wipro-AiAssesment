@@ -1,0 +1,45 @@
+{
+  "scenario": "duplicate_frames",
+  "expected_retained_sequence_ids": [
+    0,
+    3
+  ],
+  "corrupt_sequence_ids": [],
+  "frames": [
+    {
+      "sequence_id": 0,
+      "capture_timestamp": 0.0,
+      "path": "frames/frame_000.jpg",
+      "expected": "retain",
+      "corrupt": false
+    },
+    {
+      "sequence_id": 1,
+      "capture_timestamp": 0.25,
+      "path": "frames/frame_001.jpg",
+      "expected": "drop",
+      "corrupt": false
+    },
+    {
+      "sequence_id": 2,
+      "capture_timestamp": 0.5,
+      "path": "frames/frame_002.jpg",
+      "expected": "drop",
+      "corrupt": false
+    },
+    {
+      "sequence_id": 3,
+      "capture_timestamp": 0.75,
+      "path": "frames/frame_003.jpg",
+      "expected": "retain",
+      "corrupt": false
+    },
+    {
+      "sequence_id": 4,
+      "capture_timestamp": 1.0,
+      "path": "frames/frame_004.jpg",
+      "expected": "drop",
+      "corrupt": false
+    }
+  ]
+}

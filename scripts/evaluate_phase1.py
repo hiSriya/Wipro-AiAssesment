@@ -22,7 +22,8 @@ from src.common.config import Phase1Config
 from src.common.contracts import AudioFrame, Phase1Metrics, SpeechEnded, SpeechStarted, Utterance
 from src.phase1_ingestion.session import Phase1Session
 from src.phase1_ingestion.transport import TransportValidator
-from src.phase1_ingestion.vad import EnergyVAD
+from src.phase1_ingestion.vad import VADDecision
+from src.phase1_ingestion.vad_factory import create_vad
 
 
 ROOT = Path("data/input/phase1")
@@ -45,9 +46,10 @@ def evaluate_audio(
     intervals: list[list[int]],
     fixture_name: str | None = None,
     evaluation_window_ms: list[int] | None = None,
+    backend: str = "energy",
 ) -> dict[str, Any]:
-    config = Phase1Config(speech_end_silence_ms=500)
-    vad = EnergyVAD(config)
+    config = Phase1Config(speech_end_silence_ms=500, vad_backend=backend)
+    vad = create_vad(config, Phase1Metrics())
     true_positive = false_positive = false_negative = true_negative = 0
     events: list[Any] = []
     with wave.open(str(wav_path), "rb") as wav:
@@ -60,10 +62,15 @@ def evaluate_audio(
                 continue
             if evaluation_window_ms and frame_start_ms >= evaluation_window_ms[1]:
                 break
-            decision = vad.decide(frame)
             frame_start = sequence * 0.02
             frame_end = frame_start + frame.duration_ms / 1000
             is_truth = any(overlap_ms(frame_start, frame_end, interval) >= frame.duration_ms / 2 for interval in intervals)
+            if backend == "energy":
+                decision = vad.decide(frame)  # type: ignore[attr-defined]
+                events.extend(vad.feed(frame))
+            else:
+                events.extend(vad.feed(frame))
+                decision = VADDecision(vad.is_speech, 0.0)  # type: ignore[attr-defined]
             if decision.is_speech and is_truth:
                 true_positive += 1
             elif decision.is_speech:
@@ -72,7 +79,6 @@ def evaluate_audio(
                 false_negative += 1
             else:
                 true_negative += 1
-            events.extend(vad.feed(frame))
             sequence += 1
         events.extend(vad.finalize())
 
@@ -87,6 +93,7 @@ def evaluate_audio(
         endpoint_errors.append(abs(ends[-1] - expected_end))
     return {
         "fixture": fixture_name or wav_path.name,
+        "backend": backend,
         "frames": sequence,
         "true_positive_frames": true_positive,
         "false_positive_frames": false_positive,

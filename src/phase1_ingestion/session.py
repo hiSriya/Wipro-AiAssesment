@@ -8,7 +8,7 @@ from src.common.config import Phase1Config
 from src.common.contracts import Event, Phase1Metrics
 from src.common.event_bus import BoundedEventQueue, QueueClosed
 from src.phase1_ingestion.transport import TransportValidator
-from src.phase1_ingestion.vad import EnergyVAD
+from src.phase1_ingestion.vad_factory import create_vad
 
 
 class Phase1Session:
@@ -19,7 +19,7 @@ class Phase1Session:
         self.config = config or Phase1Config()
         self.metrics = Phase1Metrics()
         self.transport = TransportValidator(self.config, self.metrics)
-        self.vad = EnergyVAD(self.config, metrics=self.metrics)
+        self.vad = create_vad(self.config, self.metrics)
         self.audio_queue: BoundedEventQueue = BoundedEventQueue(self.config.audio_queue_size)
         self.video_queue: BoundedEventQueue = BoundedEventQueue(self.config.video_queue_size)
         self.events: asyncio.Queue[Event | None] = asyncio.Queue()

@@ -1,9 +1,10 @@
 <#
 .SYNOPSIS
-    Run one Phase 1 test folder or one test file.
+    Run one phase test folder or one test file.
 
 .EXAMPLE
     .\make\test.ps1 phase1
+    .\make\test.ps1 phase2
     .\make\test.ps1 test_vad_noise.py
     .\make\test.ps1 tests\unit\phase1\test_vad_noise.py
 #>
@@ -21,6 +22,12 @@ $Python = if ($env:PYTHON_EXECUTABLE) { $env:PYTHON_EXECUTABLE } elseif (Test-Pa
 
 if ($Target -eq "phase1") {
     $Paths = @("tests/unit/phase1", "tests/integration/test_phase1_session_lifecycle.py")
+} elseif ($Target -eq "phase2") {
+    $Paths = @("tests/unit/phase2", "tests/integration/test_phase2_pipeline.py")
+} elseif ($Target -eq "phase2-compare") {
+    $Paths = @("tests/unit/phase2", "tests/integration/test_phase2_pipeline.py")
+} elseif ($Target -eq "vad-compare") {
+    $Paths = @("tests/unit/phase1")
 } elseif ($Target -eq "ava") {
     $Paths = @("tests/unit/phase1/test_ava_speech_annotations.py")
 } elseif (Test-Path (Join-Path $Root $Target) -PathType Container) {
@@ -45,6 +52,12 @@ try {
     if ($Target -eq "phase1") {
         & $Python -m scripts.generate_phase1_fixtures
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase2") {
+        & $Python -m scripts.generate_phase2_fixtures
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase2-compare") {
+        & $Python -m scripts.generate_phase2_fixtures
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
     & $Python -m pytest -q @Paths
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -58,6 +71,17 @@ try {
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         }
         & $Python -m scripts.summarize_phase1
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase2") {
+        & $Python -m scripts.evaluate_phase2
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        & $Python -m tests.benchmarks.benchmark_visual_selection
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase2-compare") {
+        & $Python -m scripts.evaluate_visual_backends
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "vad-compare") {
+        & $Python -m scripts.evaluate_vad_backends
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } elseif ($Target -eq "ava") {
         & $Python -m scripts.import_ava_speech

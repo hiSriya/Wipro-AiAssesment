@@ -1,0 +1,16 @@
+PHASE 1 VAD BACKEND COMPARISON
+===============================
+
+ENERGY
+------
+synthetic: precision=1.0, recall=1.0, FPR=0.0, missed=0.0, endpoint_ms=250.0
+local_capture: precision=0.8648648648648649, recall=0.21333333333333335, FPR=0.037037037037037035, missed=0.7866666666666666, endpoint_ms=2610.0
+ava_speech: precision=0.18340680726001826, recall=0.5070267896354853, FPR=0.5728734223064278, missed=0.4929732103645147, endpoint_ms=4955.0
+
+SILERO
+------
+synthetic: precision=1.0, recall=0.7285714285714285, FPR=0.0, missed=0.2714285714285714, endpoint_ms=175.0
+local_capture: precision=0.6225490196078431, recall=0.42333333333333334, FPR=0.2851851851851852, missed=0.5766666666666667, endpoint_ms=3090.0
+ava_speech: precision=0.6469505362574035, recall=0.887461572244181, FPR=0.12289989133766126, missed=0.11253842775581906, endpoint_ms=4974.999999999942
+
+JSON report: reports/metrics/phase1_vad_backend_comparison.json

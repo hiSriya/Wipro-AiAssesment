@@ -1,4 +1,4 @@
-"""Shared event contracts for Phase 1.
+"""Shared event contracts for the realtime multimodal pipeline.
 
 Input: raw transport metadata and media payloads.
 Output: immutable, timestamped events shared by every pipeline phase.
@@ -43,6 +43,64 @@ class VideoFrame:
     height: int
     payload: bytes
     codec: str = "jpeg"
+
+
+@dataclass(frozen=True, slots=True)
+class VisualFrame:
+    """A normalized video frame passed to Phase 2 selection."""
+
+    session_id: str
+    sequence_id: int
+    capture_timestamp: float
+    receive_timestamp: float
+    width: int
+    height: int
+    payload: bytes
+    codec: str = "jpeg"
+
+
+@dataclass(frozen=True, slots=True)
+class FrameScore:
+    """Deterministic selection score and reasons for one visual frame."""
+
+    sequence_id: int
+    score: float
+    reasons: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ScoredVisualFrame:
+    """A visual frame paired with its deterministic selection score."""
+
+    frame: VisualFrame
+    score: FrameScore
+
+
+@dataclass(frozen=True, slots=True)
+class VisualContext:
+    """Selected visual frames and accounting exposed to later phases."""
+
+    frames: tuple[VisualFrame, ...]
+    scores: tuple[FrameScore, ...]
+    estimated_token_cost: int
+    dropped_frame_count: int
+    duplicate_frame_count: int
+    selection_reasons: dict[int, tuple[str, ...]] = field(default_factory=dict)
+
+
+@dataclass(slots=True)
+class Phase2Metrics:
+    """Runtime counters produced by the visual buffer and selector."""
+
+    received_frames: int = 0
+    selected_frames: int = 0
+    dropped_frames: int = 0
+    duplicate_frames: int = 0
+    corrupt_frames: int = 0
+    stale_frames: int = 0
+    buffer_peak_size: int = 0
+    estimated_token_cost: int = 0
+    selection_latency_ms: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)

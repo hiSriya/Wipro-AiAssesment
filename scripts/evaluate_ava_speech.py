@@ -21,6 +21,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument("--output", type=Path, default=Path("reports/metrics/phase1_ava_speech_evaluation.json"))
+    parser.add_argument("--backend", choices=("energy", "silero"), default="energy")
     args = parser.parse_args()
     annotation_path = args.root / "annotations" / "ava_speech_labels_v1.csv"
     audio_dir = args.root / "audio"
@@ -36,7 +37,15 @@ def main() -> None:
         if not wav_path.exists():
             missing_media.append(video_id)
             continue
-        fixtures.append(evaluate_audio(wav_path, video_intervals, video_id, windows[video_id]))
+        fixtures.append(
+            evaluate_audio(
+                wav_path,
+                video_intervals,
+                video_id,
+                windows[video_id],
+                backend=args.backend,
+            )
+        )
     if not fixtures:
         raise SystemExit(
             f"No AVA-Speech audio was found in {audio_dir}. Download/extract matching WAV files before evaluation."
@@ -47,6 +56,7 @@ def main() -> None:
     endpoint_values = [item["endpoint_timing_error_ms"] for item in fixtures if item["endpoint_timing_error_ms"] is not None]
     report = {
         "evaluation_type": "ava_speech_external_ground_truth_only",
+        "backend": args.backend,
         "annotation_file": str(annotation_path),
         "evaluated_video_count": len(fixtures),
         "missing_audio_video_count": len(missing_media),

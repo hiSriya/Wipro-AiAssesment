@@ -1,0 +1,22 @@
+PHASE 2 VISUAL BACKEND COMPARISON
+==================================
+
+Ground truth: synthetic manifests contain expected retained IDs; the local webcam has no human keyframe labels.
+
+Backend: rules
+- corrupt_frames: precision=1.0 recall=1.0 selected=[0, 2]
+- duplicate_frames: precision=1.0 recall=1.0 selected=[0, 3]
+- gradual_motion: precision=1.0 recall=0.6666666666666666 selected=[0, 1, 2, 3]
+- static_scene: precision=1.0 recall=1.0 selected=[0]
+- sudden_scene_change: precision=1.0 recall=1.0 selected=[0, 2]
+- real video: input=285 buffered=64 selected=1
+- real semantic precision/recall: None/None (no human keyframe labels)
+
+Backend: dinov2
+- corrupt_frames: precision=1.0 recall=1.0 selected=[0, 2]
+- duplicate_frames: precision=1.0 recall=1.0 selected=[0, 3]
+- gradual_motion: precision=1.0 recall=0.6666666666666666 selected=[0, 1, 4, 5]
+- static_scene: precision=1.0 recall=1.0 selected=[0]
+- sudden_scene_change: precision=1.0 recall=1.0 selected=[0, 2]
+- real video: input=285 buffered=64 selected=1
+- real semantic precision/recall: None/None (no human keyframe labels)
