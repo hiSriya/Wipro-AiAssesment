@@ -1,0 +1,21 @@
+PHASE 2 VISUAL BUFFERING SUMMARY
+=================================
+
+Synthetic scenarios:
+- corrupt_frames: expected=[0, 2] actual=[0, 2] precision=1.0 recall=1.0
+- duplicate_frames: expected=[0, 3] actual=[0, 3] precision=1.0 recall=1.0
+- gradual_motion: expected=[0, 1, 2, 3, 4, 5] actual=[0, 1, 2, 3] precision=1.0 recall=0.6666666666666666
+- static_scene: expected=[0] actual=[0] precision=1.0 recall=1.0
+- sudden_scene_change: expected=[0, 2] actual=[0, 2] precision=1.0 recall=1.0
+
+Real video:
+- input frames: 285
+- buffered frames: 64
+- selected frames: 1
+- reduction ratio: 0.984375
+- duplicate suppression: 63
+- estimated token cost: 256 / 1024
+- semantic precision: unavailable; no human keyframe labels
+- semantic recall: unavailable; no human keyframe labels
+
+Machine report: reports/metrics/phase2_visual_evaluation.json.

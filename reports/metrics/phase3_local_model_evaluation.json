@@ -1,0 +1,33 @@
+{
+  "evaluation_type": "phase3_real_local_models",
+  "models": {
+    "asr": "distil-whisper/distil-small.en",
+    "tts": "hexgrad/Kokoro-82M",
+    "vlm": "HuggingFaceTB/SmolVLM-256M-Instruct"
+  },
+  "runtime": {
+    "device": "cpu",
+    "policy": "use GPU when available; otherwise use CPU without a runtime limit"
+  },
+  "input_audio": "data\\input\\phase1\\real_capture\\microphone.wav",
+  "input_video": "data\\input\\phase1\\real_capture\\webcam.mp4",
+  "results": {
+    "vlm": {
+      "status": "ok",
+      "elapsed_ms": 135461.31969999988,
+      "text": " There is a wall in the image."
+    },
+    "asr": {
+      "status": "ok",
+      "elapsed_ms": 96035.04050000265,
+      "sample_rate": 16000,
+      "text": "Hello, hi."
+    },
+    "tts": {
+      "status": "ok",
+      "elapsed_ms": 40289.97619999791,
+      "chunks": 1,
+      "bytes": 136800
+    }
+  }
+}

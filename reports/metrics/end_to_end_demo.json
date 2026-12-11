@@ -1,0 +1,73 @@
+{
+  "evaluation_type": "reproducible_end_to_end_demo",
+  "input_video": "C:\\Users\\Tejas\\OneDrive\\Desktop\\Wipro-AiAssesment\\data\\input\\phase1\\real_capture\\webcam.mp4",
+  "input_audio": "C:\\Users\\Tejas\\OneDrive\\Desktop\\Wipro-AiAssesment\\data\\input\\phase1\\real_capture\\microphone.wav",
+  "phase1": {
+    "fixture": "C:\\Users\\Tejas\\OneDrive\\Desktop\\Wipro-AiAssesment\\data\\input\\phase1\\real_capture\\microphone.wav",
+    "backend": "energy",
+    "frames": 570,
+    "true_positive_frames": 64,
+    "false_positive_frames": 10,
+    "false_negative_frames": 236,
+    "true_negative_frames": 260,
+    "precision": 0.8648648648648649,
+    "recall": 0.21333333333333335,
+    "false_positive_rate": 0.037037037037037035,
+    "missed_speech_rate": 0.7866666666666666,
+    "endpoint_timing_error_ms": 2610.0,
+    "utterances": 2,
+    "ground_truth": "C:\\Users\\Tejas\\OneDrive\\Desktop\\Wipro-AiAssesment\\data\\input\\phase1\\real_capture\\manifest.json"
+  },
+  "phase2": {
+    "evaluation_type": "real_video_visual_selection",
+    "visual_backend": "rules",
+    "input_video": "data\\input\\phase1\\real_capture\\webcam.mp4",
+    "video_width": 640,
+    "video_height": 480,
+    "fps": 30.0,
+    "input_frame_count": 285,
+    "buffered_frame_count": 64,
+    "selected_frame_count": 1,
+    "frame_reduction_ratio": 0.984375,
+    "duplicate_suppression_count": 63,
+    "corrupt_frame_count": 0,
+    "stale_frame_count": 0,
+    "estimated_token_cost": 256,
+    "token_budget": 1024,
+    "selection_latency_ms": 2437.561499998992,
+    "semantic_precision": null,
+    "semantic_recall": null,
+    "semantic_scene_change_recall": null,
+    "semantic_ground_truth": "not available for local capture",
+    "selection_reasons": {
+      "221": [
+        "initial_frame"
+      ]
+    }
+  },
+  "phase3": {
+    "asr_transcript": "Hello, hi.",
+    "final_text": "This picture was taken in a bathroom.",
+    "audio_chunks": 1,
+    "ttfab_ms": 130202.49469999908,
+    "total_response_ms": 130202.53370000137,
+    "runtime_ms": 173906.92050000143,
+    "backend": "real local ASR + SmolVLM + Kokoro TTS"
+  },
+  "phase4": {
+    "acknowledgement_ms": 0.05790000068373047,
+    "target_ms": 150,
+    "target_met": true,
+    "playback_stops": 1,
+    "playback_flushes": 1,
+    "event_count": 4
+  },
+  "rubric": {
+    "phase1_transport_vad_15": "partial: transport is exercised; labelled VAD metrics require manifest ground truth",
+    "phase2_visual_filtering_15": "partial: reduction/token metrics available; semantic precision/recall requires human keyframe labels",
+    "phase3_ttfab_accuracy_25": "partial: real local models run; visual/verbal accuracy requires labels",
+    "phase4_barge_in_15": "passed deterministic cancellation target",
+    "architecture_15": "implemented async phase boundaries and adapter protocols",
+    "quality_reproducibility_15": "scripted demo and JSON metrics available"
+  }
+}

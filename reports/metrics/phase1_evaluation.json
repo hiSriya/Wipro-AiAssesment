@@ -1,0 +1,83 @@
+{
+  "evaluation_type": "synthetic_fixture_provisional",
+  "fixtures": [
+    {
+      "fixture": "noise.wav",
+      "frames": 100,
+      "true_positive_frames": 0,
+      "false_positive_frames": 0,
+      "false_negative_frames": 0,
+      "true_negative_frames": 100,
+      "precision": null,
+      "recall": null,
+      "false_positive_rate": 0.0,
+      "missed_speech_rate": null,
+      "endpoint_timing_error_ms": null,
+      "utterances": 0
+    },
+    {
+      "fixture": "normal_utterance.wav",
+      "frames": 150,
+      "true_positive_frames": 60,
+      "false_positive_frames": 0,
+      "false_negative_frames": 0,
+      "true_negative_frames": 90,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.0,
+      "missed_speech_rate": 0.0,
+      "endpoint_timing_error_ms": 250.0,
+      "utterances": 1
+    },
+    {
+      "fixture": "silence.wav",
+      "frames": 100,
+      "true_positive_frames": 0,
+      "false_positive_frames": 0,
+      "false_negative_frames": 0,
+      "true_negative_frames": 100,
+      "precision": null,
+      "recall": null,
+      "false_positive_rate": 0.0,
+      "missed_speech_rate": null,
+      "endpoint_timing_error_ms": null,
+      "utterances": 0
+    },
+    {
+      "fixture": "speech_with_noise.wav",
+      "frames": 150,
+      "true_positive_frames": 80,
+      "false_positive_frames": 0,
+      "false_negative_frames": 0,
+      "true_negative_frames": 70,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_positive_rate": 0.0,
+      "missed_speech_rate": 0.0,
+      "endpoint_timing_error_ms": 250.0,
+      "utterances": 1
+    }
+  ],
+  "aggregate_vad_metrics": {
+    "true_positive_frames": 140,
+    "false_positive_frames": 0,
+    "false_negative_frames": 0,
+    "true_negative_frames": 360,
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_positive_rate": 0.0,
+    "missed_speech_rate": 0.0,
+    "mean_endpoint_timing_error_ms": 250.0
+  },
+  "transport_anomaly_metrics": {
+    "dropped_frame_count": 1,
+    "duplicate_frame_count": 1,
+    "out_of_order_frame_count": 1
+  },
+  "queue_metrics": {
+    "queue_overflow_count": 1,
+    "dropped_video_frame_count": 1
+  },
+  "reconnect_success": "not_measured",
+  "real_audio_video_evaluation": "pending"
+}

@@ -1,0 +1,12 @@
+# Default local configuration.
+# Input: environment variables may override deployment-specific values.
+# Output: validated runtime settings consumed by src/common/config.py.
+transport: websocket
+audio_sample_rate: 16000
+audio_channels: 1
+audio_queue_size: 64
+video_queue_size: 16
+visual_buffer_seconds: 5
+visual_token_budget: 1200
+ttfab_target_ms: 500
+barge_in_target_ms: 150

@@ -1,0 +1,11 @@
+{
+  "evaluation_type": "phase4_barge_in_benchmark",
+  "runs": 50,
+  "median_acknowledgement_ms": 0.006099999154685065,
+  "p95_acknowledgement_ms": 0.009800001862458885,
+  "max_acknowledgement_ms": 0.03440000000409782,
+  "target_ms": 150,
+  "target_met": true,
+  "stale_audio_chunks_after_cancel": 0,
+  "duplicate_acknowledgements": 0
+}

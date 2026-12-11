@@ -1,0 +1,12 @@
+{
+  "evaluation_type": "phase3_deterministic_ttfab",
+  "runs": 20,
+  "vlm_delay_ms": 5,
+  "tts_delay_ms": 1,
+  "ttfab_ms": {
+    "median": 12.628099999346887,
+    "p95": 18.112800000380957,
+    "max": 21.849200002179714
+  },
+  "provider": "fake adapters; external provider latency not measured"
+}

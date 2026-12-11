@@ -1,0 +1,212 @@
+PHASE 2 - DYNAMIC VISUAL BUFFERING AND TOKEN OPTIMIZATION
+===========================================================
+
+STATUS
+------
+Implementation: complete for the current Phase 2 scope.
+Validation: complete for synthetic fixtures, local webcam video, rule-based
+selection, and pretrained DINOv2 selection.
+Limitation: the local webcam recording has no human-labelled keyframes, so
+real-video semantic precision and recall cannot be calculated.
+
+WHAT PHASE 2 DOES
+-----------------
+Phase 2 receives timestamped video frames from Phase 1, keeps a bounded recent
+buffer, removes invalid/stale/duplicate frames, selects useful visual frames,
+and enforces an image/token budget before visual context is sent downstream.
+
+It supports two visual-selection backends. The default is deterministic
+rule-based selection. The optional DINOv2 backend is a pretrained vision
+encoder, not an LLM. No model training or fine-tuning is performed.
+
+INPUT -> PROCESSING -> OUTPUT
+-----------------------------
+Input:
+  Timestamped VideoFrame objects containing JPEG payload, sequence ID,
+  capture/receive timestamps, dimensions, and codec metadata.
+
+Processing:
+  1. Validate and decode the incoming frame.
+  2. Resize it to the configured normalized dimensions.
+  3. Add it to a bounded time-window ring buffer.
+  4. Remove stale frames and count corrupt/dropped frames.
+  5. Score frames using either image hash/change rules or DINOv2 embeddings.
+  6. Suppress near-duplicate frames.
+  7. Apply the configured token budget.
+  8. Preserve selection reasons and metric counters.
+
+Output:
+  VisualContext containing selected frames, frame scores, timestamps,
+  selection reasons, estimated token cost, dropped-frame count, and duplicate-
+  frame count.
+
+IMPLEMENTATION BY SUBTASK
+-------------------------
+
+1. Shared contracts and configuration
+   Files: src/common/contracts.py, src/common/config.py
+   Does: Defines VideoFrame, VisualFrame, FrameScore, VisualContext,
+   Phase2Metrics, buffer limits, token limits, backend selection, model name,
+   and DINOv2 similarity threshold.
+   Tests: tests/unit/phase2/test_contracts.py
+
+2. Frame validation, normalization, and buffering
+   File: src/phase2_visual/buffer.py
+   Does: Decodes JPEG frames, normalizes dimensions, rejects corrupt payloads,
+   maintains the bounded ring buffer, expires stale frames, and tracks buffer
+   metrics.
+   Tests:
+     tests/unit/phase2/test_buffer.py
+     tests/integration/test_phase2_pipeline.py
+
+3. Rule-based visual selection
+   File: src/phase2_visual/selector.py
+   Does: Uses deterministic image hashes, scene-change thresholds, and time
+   spacing to retain changed or sufficiently spaced frames.
+   Tests: tests/unit/phase2/test_selector.py
+
+4. Pretrained DINOv2 visual selection
+   File: src/phase2_visual/embedding_selector.py
+   Does: Converts each frame to a DINOv2 embedding, compares normalized
+   embeddings using cosine similarity, suppresses semantic near-duplicates,
+   and records embedding-change reasons and latency.
+   Model: facebook/dinov2-small.
+   Training: none; pretrained weights are used as supplied.
+   Tests: tests/unit/phase2/test_embedding_selector.py. The test injects
+   deterministic fake embeddings, so unit testing does not require model
+   downloads.
+
+5. Pipeline and token-budget enforcement
+   Files: src/phase2_visual/pipeline.py,
+   src/phase2_visual/token_budget.py
+   Does: Connects buffering to the configured backend and ensures selected
+   frames never exceed the configured token budget.
+   Tests:
+     tests/unit/phase2/test_token_budget.py
+     tests/integration/test_phase2_pipeline.py
+
+6. Fixture generation and evaluation
+   Files:
+     scripts/generate_phase2_fixtures.py - creates deterministic image fixtures
+       and expected-retained-frame manifests.
+     scripts/evaluate_phase2.py - evaluates the normal rule-based pipeline.
+     scripts/evaluate_phase2_video.py - evaluates a real video recording.
+     scripts/evaluate_visual_backends.py - compares rules and DINOv2.
+   Reports:
+     reports/metrics/phase2_backend_comparison.json
+     reports/phase2_backend_comparison.txt
+
+7. Test runner
+   Files: Makefile, make/test.ps1
+   Commands:
+     .\make\test.ps1 phase2
+     .\make\test.ps1 phase2-compare
+     .\make\test.ps1 tests\unit\phase2\test_embedding_selector.py
+
+TEST CASE MAP
+-------------
+Each test file documents its input and expected output at the top.
+
+  test_buffer.py                    frame decoding, normalization, corruption,
+                                    capacity, and stale-frame expiry
+  test_selector.py                  static duplicate removal, scene changes,
+                                    and time-spacing behavior
+  test_embedding_selector.py        DINOv2 selector duplicate/change behavior
+                                    using deterministic fake embeddings
+  test_token_budget.py              output never exceeds token budget
+  test_contracts.py                 Phase 2 configuration and data contracts
+  test_fixture_manifests.py         fixture completeness and corrupt labels
+  test_phase2_pipeline.py           end-to-end buffering, selection, and budget
+
+DATASETS AND THEIR SOURCES
+--------------------------
+
+1. Synthetic visual fixtures
+   Location: data/input/phase2/synthetic/
+   Source: generated locally by scripts/generate_phase2_fixtures.py.
+   Scenarios: static_scene, duplicate_frames, gradual_motion,
+   sudden_scene_change, and corrupt_frames.
+   Ground truth: each manifest.json explicitly lists expected retained frame
+   sequence IDs. These are controlled correctness fixtures, not an external
+   benchmark dataset.
+
+2. Real local webcam recording
+   Location: data/input/phase1/real_capture/webcam.mp4
+   Source: captured locally by the Phase 1 device-capture process.
+   Ground truth: frame count, timestamps, buffering, duplicate suppression,
+   token usage, and latency are measurable. Human semantic keyframe labels are
+   not available, so semantic precision and recall are reported as unavailable.
+
+MODEL / BACKEND COMPARISON
+--------------------------
+
+Metric or property       Rules backend                 DINOv2 backend
+-----------------------  ----------------------------  --------------------------
+Model                     None                          facebook/dinov2-small
+Training required         No                            No
+Selection basis           Hash/change/time rules         Embedding cosine similarity
+Precision, synthetic      1.000 in all scenarios        1.000 in all scenarios
+Recall, synthetic         1.000 in 4/5; 0.667 gradual   1.000 in 4/5; 0.667 gradual
+Real semantic P/R         Not available without labels  Not available without labels
+Speed/dependencies        Fast; lightweight              Slower; torch/Transformers
+Explainability             Direct rule reasons             Embedding-change reasons
+
+The models have equivalent measured synthetic precision and recall in the
+current fixtures. For gradual motion, rules selected frame IDs [0, 1, 2, 3],
+while DINOv2 selected [0, 1, 4, 5]. Both retained only four frames because
+the configured token budget allowed four of six expected frames. This lower
+recall is therefore primarily a budget/selection-policy effect.
+
+FINAL EVALUATION: EXPECTED VS ACTUAL
+-------------------------------------
+
+Dataset       Expected output                    Actual output / result
+------------  ---------------------------------  --------------------------
+Synthetic     Static and duplicate frames are    Both backends achieved
+              removed; scene changes retained;   precision 1.000 in every
+              corrupt frames do not stop flow;   scenario. Both achieved
+              output stays within token budget.  recall 1.000 in four
+                                                 scenarios and 0.667 for
+                                                 gradual motion.
+
+Local         285 frames accepted, bounded       Both backends processed 285
+webcam        buffer, useful frames selected,    input frames; 64 remained in
+              budget respected.                  the buffer; 1 was selected;
+                                                 63 duplicates were suppressed;
+                                                 token cost was 256/1024.
+                                                 Semantic precision/recall:
+                                                 unavailable without labels.
+
+WHY RESULTS DIFFER
+-------------------
+Synthetic fixtures have explicit expected IDs and simple visual patterns, so
+they validate implementation behavior rather than broad real-world accuracy.
+
+The gradual-motion fixture contains six expected frames but the token budget
+allows only four. Both backends must trade recall for bounded cost.
+
+The real webcam recording has no independent human keyframe annotations. A
+frame-reduction ratio is not semantic precision or recall; it only measures
+how aggressively the buffer reduced the stream.
+
+DINOv2 can represent semantic visual similarity better than a raw hash, but it
+adds model inference latency and dependencies. The rule backend is currently
+the better default because it matches the measured synthetic accuracy while
+being faster, deterministic, easier to explain, and easier to deploy.
+
+FINAL METRIC LOCATIONS
+----------------------
+Backend comparison JSON: reports/metrics/phase2_backend_comparison.json
+Backend comparison text: reports/phase2_backend_comparison.txt
+Real rule evaluation: reports/metrics/phase2_rules_video.json
+Real DINOv2 evaluation: reports/metrics/phase2_dinov2_video.json
+
+CONCLUSION
+----------
+Phase 2 is implemented and testable end-to-end for the current scope. The
+buffering, normalization, duplicate suppression, two selectable visual
+backends, token-budget enforcement, synthetic evaluation, and real-webcam
+evaluation paths are present. The rule backend remains the recommended
+default. A larger human-annotated keyframe dataset is required before making
+a definitive real-world semantic precision/recall claim.
+

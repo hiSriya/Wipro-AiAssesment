@@ -1,0 +1,27 @@
+{
+  "evaluation_type": "real_video_visual_selection",
+  "visual_backend": "rules",
+  "input_video": "data\\input\\phase1\\real_capture\\webcam.mp4",
+  "video_width": 640,
+  "video_height": 480,
+  "fps": 30.0,
+  "input_frame_count": 285,
+  "buffered_frame_count": 64,
+  "selected_frame_count": 1,
+  "frame_reduction_ratio": 0.984375,
+  "duplicate_suppression_count": 63,
+  "corrupt_frame_count": 0,
+  "stale_frame_count": 0,
+  "estimated_token_cost": 256,
+  "token_budget": 1024,
+  "selection_latency_ms": 2437.561499998992,
+  "semantic_precision": null,
+  "semantic_recall": null,
+  "semantic_scene_change_recall": null,
+  "semantic_ground_truth": "not available for local capture",
+  "selection_reasons": {
+    "221": [
+      "initial_frame"
+    ]
+  }
+}

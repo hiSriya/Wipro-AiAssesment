@@ -1,0 +1,28 @@
+Every phase must have three test levels:
+
+1. Unit tests: deterministic tests for one module, with fake clocks and fake adapters where timing is involved.
+2. Integration tests: connect the phase's modules through bounded queues and verify the event contract.
+3. Benchmark tests: repeat enough runs to produce median, p95, and worst observed values. Save JSON/CSV under reports/metrics/.
+
+Test organization:
+
+- Keep one test scenario per file so its input and expected output are immediately visible.
+- Every test file starts with a comment/docstring describing the scenario, input, and expected output.
+- Use `make/test.ps1 phase1` to run the Phase 1 folder plus its integration test.
+- Use `make/test.ps1 test_vad_noise.py` or a relative path to run one test file.
+- Add `-ListOnly` to either command to verify selected files without running pytest.
+
+Required scenarios:
+
+- normal audio/video flow;
+- empty, malformed, duplicated, delayed, and out-of-order frames;
+- queue pressure and reconnect;
+- speech/noise/silence transitions;
+- static, moving, and rapidly changing visual scenes;
+- slow VLM/TTS provider;
+- no visual frame available;
+- user interruption at every response stage;
+- cancellation acknowledgement under 150 ms;
+- TTFAB after multiple warm and cold runs.
+
+Tests must not require network access or real credentials. Provider smoke tests may be opt-in and clearly separated.

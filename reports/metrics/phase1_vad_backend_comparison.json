@@ -1,0 +1,289 @@
+{
+  "evaluation_type": "phase1_vad_backend_comparison",
+  "backends": {
+    "energy": {
+      "synthetic": {
+        "fixtures": [
+          {
+            "fixture": "noise",
+            "backend": "energy",
+            "frames": 100,
+            "true_positive_frames": 0,
+            "false_positive_frames": 0,
+            "false_negative_frames": 0,
+            "true_negative_frames": 100,
+            "precision": null,
+            "recall": null,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": null,
+            "endpoint_timing_error_ms": null,
+            "utterances": 0
+          },
+          {
+            "fixture": "normal_utterance",
+            "backend": "energy",
+            "frames": 150,
+            "true_positive_frames": 60,
+            "false_positive_frames": 0,
+            "false_negative_frames": 0,
+            "true_negative_frames": 90,
+            "precision": 1.0,
+            "recall": 1.0,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": 0.0,
+            "endpoint_timing_error_ms": 250.0,
+            "utterances": 1
+          },
+          {
+            "fixture": "silence",
+            "backend": "energy",
+            "frames": 100,
+            "true_positive_frames": 0,
+            "false_positive_frames": 0,
+            "false_negative_frames": 0,
+            "true_negative_frames": 100,
+            "precision": null,
+            "recall": null,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": null,
+            "endpoint_timing_error_ms": null,
+            "utterances": 0
+          },
+          {
+            "fixture": "speech_with_noise",
+            "backend": "energy",
+            "frames": 150,
+            "true_positive_frames": 80,
+            "false_positive_frames": 0,
+            "false_negative_frames": 0,
+            "true_negative_frames": 70,
+            "precision": 1.0,
+            "recall": 1.0,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": 0.0,
+            "endpoint_timing_error_ms": 250.0,
+            "utterances": 1
+          }
+        ],
+        "aggregate": {
+          "true_positive_frames": 140,
+          "false_positive_frames": 0,
+          "false_negative_frames": 0,
+          "true_negative_frames": 360,
+          "precision": 1.0,
+          "recall": 1.0,
+          "false_positive_rate": 0.0,
+          "missed_speech_rate": 0.0,
+          "mean_endpoint_timing_error_ms": 250.0,
+          "utterances": 2
+        }
+      },
+      "local_capture": {
+        "fixtures": [
+          {
+            "fixture": "microphone.wav",
+            "backend": "energy",
+            "frames": 570,
+            "true_positive_frames": 64,
+            "false_positive_frames": 10,
+            "false_negative_frames": 236,
+            "true_negative_frames": 260,
+            "precision": 0.8648648648648649,
+            "recall": 0.21333333333333335,
+            "false_positive_rate": 0.037037037037037035,
+            "missed_speech_rate": 0.7866666666666666,
+            "endpoint_timing_error_ms": 2610.0,
+            "utterances": 2
+          }
+        ],
+        "aggregate": {
+          "true_positive_frames": 64,
+          "false_positive_frames": 10,
+          "false_negative_frames": 236,
+          "true_negative_frames": 260,
+          "precision": 0.8648648648648649,
+          "recall": 0.21333333333333335,
+          "false_positive_rate": 0.037037037037037035,
+          "missed_speech_rate": 0.7866666666666666,
+          "mean_endpoint_timing_error_ms": 2610.0,
+          "utterances": 2
+        }
+      },
+      "ava_speech": {
+        "evaluated_video_count": 1,
+        "missing_audio_video_count": 159,
+        "fixtures": [
+          {
+            "fixture": "-5KQ66BBWC4",
+            "backend": "energy",
+            "frames": 89999,
+            "true_positive_frames": 4618,
+            "false_positive_frames": 20561,
+            "false_negative_frames": 4490,
+            "true_negative_frames": 15330,
+            "precision": 0.18340680726001826,
+            "recall": 0.5070267896354853,
+            "false_positive_rate": 0.5728734223064278,
+            "missed_speech_rate": 0.4929732103645147,
+            "endpoint_timing_error_ms": 4955.0,
+            "utterances": 161
+          }
+        ],
+        "aggregate": {
+          "true_positive_frames": 4618,
+          "false_positive_frames": 20561,
+          "false_negative_frames": 4490,
+          "true_negative_frames": 15330,
+          "precision": 0.18340680726001826,
+          "recall": 0.5070267896354853,
+          "false_positive_rate": 0.5728734223064278,
+          "missed_speech_rate": 0.4929732103645147,
+          "mean_endpoint_timing_error_ms": 4955.0,
+          "utterances": 161
+        }
+      }
+    },
+    "silero": {
+      "synthetic": {
+        "fixtures": [
+          {
+            "fixture": "noise",
+            "backend": "silero",
+            "frames": 100,
+            "true_positive_frames": 0,
+            "false_positive_frames": 0,
+            "false_negative_frames": 0,
+            "true_negative_frames": 100,
+            "precision": null,
+            "recall": null,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": null,
+            "endpoint_timing_error_ms": null,
+            "utterances": 0
+          },
+          {
+            "fixture": "normal_utterance",
+            "backend": "silero",
+            "frames": 150,
+            "true_positive_frames": 41,
+            "false_positive_frames": 0,
+            "false_negative_frames": 19,
+            "true_negative_frames": 90,
+            "precision": 1.0,
+            "recall": 0.6833333333333333,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": 0.31666666666666665,
+            "endpoint_timing_error_ms": 180.0,
+            "utterances": 1
+          },
+          {
+            "fixture": "silence",
+            "backend": "silero",
+            "frames": 100,
+            "true_positive_frames": 0,
+            "false_positive_frames": 0,
+            "false_negative_frames": 0,
+            "true_negative_frames": 100,
+            "precision": null,
+            "recall": null,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": null,
+            "endpoint_timing_error_ms": null,
+            "utterances": 0
+          },
+          {
+            "fixture": "speech_with_noise",
+            "backend": "silero",
+            "frames": 150,
+            "true_positive_frames": 61,
+            "false_positive_frames": 0,
+            "false_negative_frames": 19,
+            "true_negative_frames": 70,
+            "precision": 1.0,
+            "recall": 0.7625,
+            "false_positive_rate": 0.0,
+            "missed_speech_rate": 0.2375,
+            "endpoint_timing_error_ms": 170.0,
+            "utterances": 1
+          }
+        ],
+        "aggregate": {
+          "true_positive_frames": 102,
+          "false_positive_frames": 0,
+          "false_negative_frames": 38,
+          "true_negative_frames": 360,
+          "precision": 1.0,
+          "recall": 0.7285714285714285,
+          "false_positive_rate": 0.0,
+          "missed_speech_rate": 0.2714285714285714,
+          "mean_endpoint_timing_error_ms": 175.0,
+          "utterances": 2
+        }
+      },
+      "local_capture": {
+        "fixtures": [
+          {
+            "fixture": "microphone.wav",
+            "backend": "silero",
+            "frames": 570,
+            "true_positive_frames": 127,
+            "false_positive_frames": 77,
+            "false_negative_frames": 173,
+            "true_negative_frames": 193,
+            "precision": 0.6225490196078431,
+            "recall": 0.42333333333333334,
+            "false_positive_rate": 0.2851851851851852,
+            "missed_speech_rate": 0.5766666666666667,
+            "endpoint_timing_error_ms": 3090.0,
+            "utterances": 3
+          }
+        ],
+        "aggregate": {
+          "true_positive_frames": 127,
+          "false_positive_frames": 77,
+          "false_negative_frames": 173,
+          "true_negative_frames": 193,
+          "precision": 0.6225490196078431,
+          "recall": 0.42333333333333334,
+          "false_positive_rate": 0.2851851851851852,
+          "missed_speech_rate": 0.5766666666666667,
+          "mean_endpoint_timing_error_ms": 3090.0,
+          "utterances": 3
+        }
+      },
+      "ava_speech": {
+        "evaluated_video_count": 1,
+        "missing_audio_video_count": 159,
+        "fixtures": [
+          {
+            "fixture": "-5KQ66BBWC4",
+            "backend": "silero",
+            "frames": 89999,
+            "true_positive_frames": 8083,
+            "false_positive_frames": 4411,
+            "false_negative_frames": 1025,
+            "true_negative_frames": 31480,
+            "precision": 0.6469505362574035,
+            "recall": 0.887461572244181,
+            "false_positive_rate": 0.12289989133766126,
+            "missed_speech_rate": 0.11253842775581906,
+            "endpoint_timing_error_ms": 4974.999999999942,
+            "utterances": 113
+          }
+        ],
+        "aggregate": {
+          "true_positive_frames": 8083,
+          "false_positive_frames": 4411,
+          "false_negative_frames": 1025,
+          "true_negative_frames": 31480,
+          "precision": 0.6469505362574035,
+          "recall": 0.887461572244181,
+          "false_positive_rate": 0.12289989133766126,
+          "missed_speech_rate": 0.11253842775581906,
+          "mean_endpoint_timing_error_ms": 4974.999999999942,
+          "utterances": 113
+        }
+      }
+    }
+  }
+}

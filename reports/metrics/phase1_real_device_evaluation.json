@@ -1,0 +1,41 @@
+{
+  "evaluation_type": "real_device_controlled_capture",
+  "fixtures": [
+    {
+      "fixture": "microphone.wav",
+      "frames": 570,
+      "true_positive_frames": 64,
+      "false_positive_frames": 10,
+      "false_negative_frames": 236,
+      "true_negative_frames": 260,
+      "precision": 0.8648648648648649,
+      "recall": 0.21333333333333335,
+      "false_positive_rate": 0.037037037037037035,
+      "missed_speech_rate": 0.7866666666666666,
+      "endpoint_timing_error_ms": 3320.0,
+      "utterances": 2
+    }
+  ],
+  "aggregate_vad_metrics": {
+    "true_positive_frames": 64,
+    "false_positive_frames": 10,
+    "false_negative_frames": 236,
+    "true_negative_frames": 260,
+    "precision": 0.8648648648648649,
+    "recall": 0.21333333333333335,
+    "false_positive_rate": 0.037037037037037035,
+    "missed_speech_rate": 0.7866666666666666,
+    "mean_endpoint_timing_error_ms": 3320.0
+  },
+  "transport_anomaly_metrics": {
+    "dropped_frame_count": 1,
+    "duplicate_frame_count": 1,
+    "out_of_order_frame_count": 1
+  },
+  "queue_metrics": {
+    "queue_overflow_count": 1,
+    "dropped_video_frame_count": 1
+  },
+  "reconnect_success": "not_measured",
+  "real_audio_video_evaluation": "completed_controlled_capture"
+}

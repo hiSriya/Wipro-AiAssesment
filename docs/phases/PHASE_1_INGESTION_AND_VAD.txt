@@ -1,0 +1,242 @@
+PHASE 1 - STREAMING INGESTION AND VAD
+=====================================
+
+STATUS
+------
+Implementation: complete for the current Phase 1 scope.
+Validation: complete for synthetic data, local device capture, WebRTC loopback,
+and one AVA-Speech media clip.
+Limitation: the AVA-Speech labels list contains 160 videos, but only one paired
+media clip is currently available locally. Reconnect success is not measured by
+the current automated evaluation.
+
+WHAT PHASE 1 DOES
+-----------------
+It receives audio/video frames, validates their transport metadata, assigns
+timestamps, detects speech with a deterministic energy-based VAD, groups speech
+frames into utterances, and records transport/VAD metrics.
+
+It is rule-based code. It does not use an LLM, VLM, speech-to-text model, or
+trained ML model. No model training is required for this phase.
+
+INPUT -> PROCESSING -> OUTPUT
+-----------------------------
+Input:
+  Audio frames plus optional video frames. Each frame contains payload data,
+  sequence number, capture timestamp, receive timestamp, and format metadata.
+
+Processing:
+  1. Create a session with bounded audio/video queues.
+  2. Validate payload size, codec, sample rate, dimensions, frame size, and
+     sequence numbers.
+  3. Detect dropped, duplicate, and out-of-order frames.
+  4. Timestamp capture and receive times.
+  5. Run energy-based VAD on short audio windows.
+  6. Apply start/end hangover so short pauses do not split speech unnecessarily.
+  7. Emit speech boundaries and complete utterance events.
+  8. Record queue, transport, VAD, and WebRTC observations.
+
+Output:
+  Validated timestamped events:
+    AudioFrame, VideoFrame, SpeechStarted, SpeechEnded, and Utterance.
+  The Utterance contains timing and audio-frame references; transcript text is
+  intentionally a placeholder for a later phase.
+  JSON evaluation reports and a human-readable summary are written to reports/.
+
+IMPLEMENTATION BY SUBTASK
+--------------------------
+
+1. Shared contracts and configuration
+   Files: src/common/contracts.py, src/common/config.py,
+   src/common/event_bus.py
+   Does: Defines frame/event/utterance contracts, configurable queue/VAD
+   settings, and the event publication boundary.
+   Tests: Used by all Phase 1 unit and integration tests.
+
+2. Audio/video transport validation
+   File: src/phase1_ingestion/transport.py
+   Does: Validates frame metadata and tracks dropped, duplicate, out-of-order,
+   invalid-frame, and queue-overflow conditions.
+   Tests:
+     tests/unit/phase1/test_transport_valid_audio.py
+     tests/unit/phase1/test_transport_invalid_audio.py
+     tests/unit/phase1/test_transport_invalid_video.py
+     tests/unit/phase1/test_transport_sequence_tracking.py
+
+3. Voice activity detection and utterance boundaries
+   File: src/phase1_ingestion/vad.py
+   Does: Computes short-window energy, applies the speech threshold and
+   hangover rules, and emits SpeechStarted/SpeechEnded boundaries.
+   Tests:
+     tests/unit/phase1/test_vad_silence.py
+     tests/unit/phase1/test_vad_noise.py
+     tests/unit/phase1/test_vad_speech_boundaries.py
+
+4. Session lifecycle and event assembly
+   File: src/phase1_ingestion/session.py
+   Does: Connects transport and VAD, manages bounded queues, creates utterances,
+   and performs clean shutdown/reconnect handling at the session boundary.
+   Test: tests/integration/test_phase1_session_lifecycle.py
+
+5. WebSocket/API boundary
+   File: src/api/websocket.py
+   Does: Defines the application-facing streaming boundary for incoming audio
+   and video messages.
+   Test coverage: underlying contracts are exercised by transport/session tests;
+   a deployed WebSocket server test is not included.
+
+6. AVA-Speech annotation support
+   File: src/phase1_ingestion/ava_speech.py
+   Does: Reads official AVA-Speech interval labels and converts them into the
+   frame-level ground truth used by the evaluator.
+   Test: tests/unit/phase1/test_ava_speech_annotations.py
+
+7. Reproducible evaluation and reporting
+   Files:
+     scripts/generate_phase1_fixtures.py - creates deterministic WAV fixtures.
+     scripts/evaluate_phase1.py - evaluates WAV manifests.
+     scripts/capture_real_phase1.py - records microphone and webcam input.
+     scripts/webrtc_loopback_phase1.py - sends the capture through aiortc.
+     scripts/import_ava_speech.py - imports AVA-Speech metadata/media references.
+     scripts/extract_ava_audio.py - extracts WAV audio from paired AVA media.
+     scripts/evaluate_ava_speech.py - evaluates against AVA ground truth.
+     scripts/summarize_phase1.py - creates text and JSON summaries.
+   Test runner:
+     Makefile -> make/test.ps1
+     make test TARGET=phase1 runs the Phase 1 tests.
+     make phase1 runs Phase 1 test/evaluation reporting.
+     make phase1-ava runs the AVA-Speech evaluation path.
+
+TEST CASE MAP
+-------------
+Each test is separate and documents its input and expected result at the top
+of the test file.
+
+  test_transport_valid_audio.py       valid audio is accepted
+  test_transport_invalid_audio.py     invalid audio is rejected
+  test_transport_invalid_video.py     invalid video is rejected
+  test_transport_sequence_tracking.py dropped/duplicate/order anomalies count
+  test_vad_silence.py                 silence produces no speech event
+  test_vad_noise.py                   low-level noise does not trigger speech
+  test_vad_speech_boundaries.py       speech start/end boundaries are emitted
+  test_ava_speech_annotations.py      AVA labels parse into timed intervals
+  test_phase1_session_lifecycle.py    session starts, emits, and shuts down
+
+DATASETS AND THEIR SOURCES
+--------------------------
+
+1. Synthetic fixtures
+   Location: data/input/phase1/audio/ and data/input/phase1/manifests/
+   Source: generated locally by scripts/generate_phase1_fixtures.py. These are
+   deterministic PCM WAV files, not recordings from the internet.
+   Files: silence.wav, noise.wav, normal_utterance.wav, speech_with_noise.wav.
+   Ground truth: matching JSON manifests define labelled speech intervals.
+
+2. Real local device capture
+   Location: data/input/phase1/real_capture/
+   Source: microphone and webcam captured on the test machine using
+   scripts/capture_real_phase1.py.
+   Files: microphone.wav, webcam.mp4, and manifest.json.
+   Ground truth: timed capture protocol labels, not independent human labels.
+
+3. Real WebRTC loopback
+   Source: the local capture is replayed through aiortc peer connections by
+   scripts/webrtc_loopback_phase1.py.
+   Ground truth: connection/frame-delivery observations and local capture
+   protocol labels. This validates transport, not independent VAD accuracy.
+
+4. AVA-Speech external ground truth
+   Location: data/external/ava_speech/
+   Source: official AVA-Speech labels and file list. One paired media clip was
+   downloaded and its audio was extracted locally.
+   Ground truth: human-labelled speech intervals from the AVA-Speech CSV.
+   Current coverage: 1 evaluated video and 159 listed videos without local
+   paired audio/video.
+
+FINAL EVALUATION: EXPECTED VS ACTUAL
+-------------------------------------
+
+Dataset       Expected output                    Actual output / result
+------------  ---------------------------------  --------------------------
+Synthetic     Silence/noise: no utterance.      4 fixtures evaluated;
+              Speech: one utterance, speech     silence and noise produced
+              frames, no false positives.        0 utterances; both speech
+                                                 fixtures produced 1 utterance.
+                                                 Aggregate precision 1.000,
+                                                 recall 1.000, FPR 0.000,
+                                                 missed-speech 0.000,
+                                                 endpoint error 250 ms.
+
+Local         Audio and webcam accepted;        Audio produced 2 utterances.
+capture       speech labels detected.           Precision 0.865, recall 0.213,
+                                                 FPR 0.037, missed-speech
+                                                 0.787, endpoint error 3320 ms.
+
+WebRTC        Peer connection succeeds;         Connected successfully;
+loopback      decoded audio/video frames arrive 565 audio frames and 285 video
+              without receiver errors.          frames observed; 2 starts,
+                                                 2 ends, and 2 utterances.
+
+AVA-Speech    VAD agrees with human-labelled    1 video evaluated: precision
+              speech intervals.                 0.183, recall 0.507, FPR 0.573,
+                                                 missed-speech 0.493, endpoint
+                                                 error 4955 ms.
+
+WHY RESULTS DIFFER
+-------------------
+Synthetic data is deliberately clean and matches the configured threshold, so
+it is a correctness smoke test rather than a realistic accuracy benchmark.
+
+The local recording contains acoustic conditions and labels from a timed
+protocol. Low recall and the 3320 ms endpoint error indicate that this simple
+energy threshold/hangover configuration is not yet robust for real speech.
+
+AVA-Speech is independently human-labelled and is the strongest current VAD
+accuracy check. Its lower precision/recall shows a mismatch between the simple
+energy VAD and real-world speech/background conditions. The AVA score is based
+on only one locally available clip, so it is not yet a complete benchmark.
+
+FINAL METRIC LOCATIONS
+----------------------
+Human summary: reports/phase1_test_summary.txt
+Machine summary: reports/phase1_test_summary.json
+Synthetic: reports/metrics/phase1_evaluation.json
+Local device: reports/metrics/phase1_real_device_evaluation.json
+WebRTC: reports/metrics/phase1_webrtc_loopback.json
+AVA: reports/metrics/phase1_ava_speech_evaluation.json
+Backend comparison: reports/metrics/phase1_vad_backend_comparison.json
+Backend comparison summary: reports/phase1_vad_comparison.txt
+
+VAD BACKEND COMPARISON
+----------------------
+EnergyVAD remains the default deterministic baseline. SileroVAD is an
+optional pretrained backend selected with vad_backend=silero. It uses the
+silero-vad package and does not require model training.
+
+Run both backends on the same inputs with:
+  make vad-compare
+
+Measured comparison from the current available data:
+  Synthetic:
+    EnergyVAD precision 1.000, recall 1.000, endpoint error 250 ms.
+    SileroVAD precision 1.000, recall 0.729, endpoint error 175 ms.
+  Local microphone:
+    EnergyVAD precision 0.865, recall 0.213, FPR 0.037.
+    SileroVAD precision 0.623, recall 0.423, FPR 0.285.
+  AVA-Speech, one locally available labelled video:
+    EnergyVAD precision 0.183, recall 0.507, FPR 0.573.
+    SileroVAD precision 0.647, recall 0.887, FPR 0.123.
+
+These results do not justify replacing the default automatically: Silero is
+stronger on the available AVA clip but produces more local-capture false
+positives. More representative labelled recordings and threshold tuning are
+needed before selecting a production default.
+
+CONCLUSION
+----------
+Phase 1 is implemented and testable end-to-end for the current scope. The
+transport, timestamping, deterministic VAD, event generation, local capture,
+WebRTC loopback, and external evaluation paths are present. It is not claimed
+to be production-grade VAD yet because reconnect measurement is pending,
+external AVA evaluation currently covers only one of 160 listed videos, and
+the backend comparison has conflicting results across datasets.

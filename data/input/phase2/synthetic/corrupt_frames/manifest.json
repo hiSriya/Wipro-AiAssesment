@@ -1,0 +1,33 @@
+{
+  "scenario": "corrupt_frames",
+  "expected_retained_sequence_ids": [
+    0,
+    2
+  ],
+  "corrupt_sequence_ids": [
+    1
+  ],
+  "frames": [
+    {
+      "sequence_id": 0,
+      "capture_timestamp": 0.0,
+      "path": "frames/frame_000.jpg",
+      "expected": "retain",
+      "corrupt": false
+    },
+    {
+      "sequence_id": 1,
+      "capture_timestamp": 0.25,
+      "path": "frames/frame_001.jpg",
+      "expected": "drop",
+      "corrupt": true
+    },
+    {
+      "sequence_id": 2,
+      "capture_timestamp": 0.5,
+      "path": "frames/frame_002.jpg",
+      "expected": "retain",
+      "corrupt": false
+    }
+  ]
+}

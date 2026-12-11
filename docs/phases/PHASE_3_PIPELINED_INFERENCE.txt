@@ -1,0 +1,218 @@
+PHASE 3 — PIPELINED INFERENCE
+
+STATUS
+------
+Phase 3 is implemented and verified for deterministic orchestration plus real
+local-model smoke testing. Local inference uses GPU automatically when CUDA is
+available and CPU otherwise. CPU is a supported fallback: no timeout or
+real-time rejection is applied merely because the machine is CPU-only.
+
+WHAT THIS PHASE DOES
+--------------------
+Phase 3 receives the transcript from Phase 1, optional visual context from
+Phase 2, and bounded conversation memory. It asks a vision-language model
+(VLM) for an answer, splits partial text into safe speech segments, starts
+text-to-speech (TTS) incrementally, preserves output order, and commits the
+conversation only when the response completes successfully.
+
+INPUT → PROCESSING → OUTPUT
+---------------------------
+Input:
+  - utterance/transcript from Phase 1;
+  - selected VisualContext frames from Phase 2, when available;
+  - bounded conversation memory;
+  - cancellation signal.
+
+Processing:
+  1. Build a MultimodalRequest.
+  2. Stream partial text from the VLM.
+  3. Segment text at sentence or word-safe boundaries.
+  4. Send segments to TTS while generation is in progress.
+  5. Preserve audio sequence order and measure timing.
+  6. Commit memory only for a completed, non-cancelled response.
+
+Output:
+  - partial text events;
+  - ordered audio chunks;
+  - final assistant response;
+  - conversation-memory update;
+  - Phase3Metrics including first-text latency, TTFAB, total latency,
+    segment/audio counts, provider errors, and cancellation state.
+
+IMPLEMENTATION BY SUBTASK
+-------------------------
+1. Contracts
+   File: src/common/contracts.py
+   Does: Defines MultimodalRequest, PartialText, AudioChunk, Phase3Metrics,
+   and Phase3Result. Input/output types are shared by the pipeline.
+   Test: exercised by tests/integration/test_pipeline.py.
+
+2. Provider interfaces
+   Files: src/adapters/vlm.py, src/adapters/tts.py
+   Does: Defines provider-neutral asynchronous VLM and TTS protocols.
+   Test: fake implementations satisfy these interfaces in integration tests.
+
+3. Deterministic providers
+   File: src/adapters/fakes.py
+   Does: Produces configurable text/audio with no network or credentials.
+   Input: configured text, chunks, and delays. Output: repeatable events.
+   Test: tests/integration/test_pipeline.py and benchmark_phase3.py.
+
+4. Incremental segmentation
+   File: src/phase3_inference/response_segmenter.py
+   Does: Buffers partial text, emits complete sentences or bounded word-safe
+   segments, and prevents duplicate speech.
+   Test: tests/unit/phase3/test_segmenter.py.
+
+5. Conversation memory
+   File: src/phase3_inference/memory.py
+   Does: Stores only committed user/assistant turns in bounded history.
+   Test: commit behavior is verified through the pipeline integration tests.
+
+6. Orchestration
+   File: src/phase3_inference/orchestrator.py
+   Does: Streams VLM output, starts TTS tasks, orders audio, records metrics,
+   catches provider errors, and handles cancellation.
+   Test: tests/integration/test_pipeline.py.
+
+7. Local model adapters
+   Files: src/adapters/whisper_asr.py, src/adapters/smol_vlm.py,
+   src/adapters/qwen_vlm.py, src/adapters/kokoro_tts.py
+   Does: Lazy-loads free/open model checkpoints for ASR, VLM, and TTS.
+   Test: tests/unit/phase3/test_local_adapters.py verifies lazy construction;
+   scripts/evaluate_local_models.py performs real checkpoint smoke tests.
+
+8. Benchmark and evaluation
+   Files: scripts/benchmark_phase3.py,
+   scripts/evaluate_local_models.py
+   Does: Writes deterministic TTFAB and real local-model results to
+   reports/metrics/phase3_ttfab.json and
+   reports/metrics/phase3_local_model_evaluation.json.
+
+TEST CASE MAP AND COVERAGE
+--------------------------
+File: tests/unit/phase3/test_segmenter.py
+  - Complete sentence: partial chunks produce one unique sentence segment.
+    Input: streamed text fragments. Expected: one non-duplicated segment.
+  - Long text: text is split at a word boundary under the configured limit.
+    Expected: bounded segments with no lost or repeated text.
+
+File: tests/unit/phase3/test_local_adapters.py
+  - Lazy construction: adapter objects can be created without downloading or
+    loading model weights. Expected: construction succeeds without inference.
+
+File: tests/integration/test_pipeline.py
+  - Streaming path: partial VLM text becomes ordered TTS audio and metrics.
+    Expected: final text, audio chunks, sequence order, and memory commit.
+  - Cancellation path: cancellation during VLM generation stops the response.
+    Expected: cancellation is recorded and assistant output is not committed.
+
+File: scripts/benchmark_phase3.py
+  - 20 deterministic fake-provider runs. Expected: median, p95, and maximum
+    TTFAB are reported reproducibly. This is a benchmark, not a pytest test.
+
+File: scripts/evaluate_local_models.py
+  - Real ASR on microphone.wav, real VLM on a webcam frame, and real TTS on
+    the resulting text. Expected: each model loads and returns valid output.
+    This is a smoke test, not a labelled accuracy evaluation.
+
+Coverage limitation:
+  Direct provider-failure tests and a human-labelled visual-context test are
+  not yet included. Cancellation, ordering, segmentation, memory safety,
+  adapter construction, deterministic latency, and real model loading are
+  covered.
+
+MODEL/BACKEND COMPARISON
+------------------------
+Model/backend                         Result and measured runtime     Remark
+--------------------------------------------------------------------------------
+Fake VLM + Fake TTS                    median 12.63 ms TTFAB            Deterministic; not provider latency.
+                                       p95 18.11 ms; max 21.85 ms
+Distil-Whisper small.en                "Hello, hi."; 96,035 ms         Real CPU ASR; English only; functional,
+                                                                        not real-time on this machine.
+SmolVLM-256M-Instruct                 "There is a wall in the image."  Real CPU VLM; 204,732 ms; selected
+                                       204,732 ms                       for the available 16 GB/no-GPU machine.
+Kokoro-82M                             1 PCM chunk, 136,800 bytes;      Real local TTS; 40,290 ms; audio chunk
+                                       40,290 ms                        generation succeeded.
+Qwen2.5-VL-3B-Instruct                Failed to load in this environment Optional larger VLM; not selected because
+                                                                        this machine has no usable GPU and 16 GB RAM.
+
+The selected local models do not require training for this phase: pretrained
+checkpoints are used through adapters. SmolVLM is Apache-2.0, Distil-Whisper
+small.en is MIT, and Kokoro-82M is Apache-2.0 according to their model cards:
+https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct
+https://huggingface.co/distil-whisper/distil-small.en
+https://huggingface.co/hexgrad/Kokoro-82M
+
+RUNTIME DEVICE POLICY
+---------------------
+The shared selector is src/adapters/device.py. It checks
+torch.cuda.is_available() at model-load time:
+  - CUDA available: Transformers and Kokoro are configured for GPU.
+  - CUDA unavailable: all adapters explicitly use CPU.
+
+The CPU branch is not a failure. Its runtime is reported for capacity
+planning, but the evaluator waits for completion and does not enforce a
+real-time deadline. The evaluation JSON records the selected device and
+runtime policy.
+
+DATA SOURCES
+------------
+Deterministic tests use generated fake requests and fake provider outputs;
+there is no external labelled dataset in the acceptance tests.
+
+Real smoke-test input:
+  - data/input/phase1/real_capture/microphone.wav — locally captured audio.
+  - data/input/phase1/real_capture/webcam.mp4 — locally captured webcam video;
+    one frame is selected for the VLM test.
+
+Real outputs:
+  - reports/metrics/phase3_local_model_evaluation.json
+  - reports/metrics/phase3_ttfab.json
+
+FINAL EVALUATION: EXPECTED VS ACTUAL
+------------------------------------
+Test/input                         Expected output                 Actual output
+--------------------------------------------------------------------------------
+Fake streaming request             Partial text, ordered audio,    All assertions passed; memory committed
+                                    final response, metrics         only after successful completion.
+Cancellation request               No committed assistant turn     Passed; cancellation recorded and no
+                                    after cancellation               cancelled response committed.
+microphone.wav                      Valid ASR transcript             "Hello, hi."; ASR succeeded.
+webcam.mp4 frame                    Valid visual description          "There is a wall in the image."; VLM succeeded.
+ASR text to Kokoro                  Valid audio chunk                1 chunk, 136,800 bytes; TTS succeeded.
+Runtime policy                      Complete inference on selected    CPU is allowed to finish; GPU is preferred
+                                    device                            automatically when available.
+
+WHY THE RESULTS DIFFER
+----------------------
+The fake adapters measure only orchestration overhead and are suitable for
+repeatable regression tests. The local-model measurements include checkpoint
+loading and inference. CPU results are capacity measurements, not failures;
+GPU results must be measured on the target GPU. Quantization, warm-up,
+ batching, or a faster runtime may further improve deployment latency.
+The real-model run has no human transcript/visual labels, so it cannot claim
+ASR/VLM precision or recall.
+
+METRIC LOCATIONS AND COMMANDS
+-----------------------------
+Deterministic tests and benchmark:
+  .\make\test.ps1 phase3
+  .\make\test.ps1 tests\unit\phase3\test_segmenter.py
+
+Real local-model smoke test:
+  .\make\test.ps1 phase3-real
+
+Full suite:
+  pytest -q
+
+Reports:
+  reports/metrics/phase3_ttfab.json
+  reports/metrics/phase3_local_model_evaluation.json
+
+VERIFICATION STATUS
+-------------------
+The full automated suite passed: 42 tests passed. Python compilation and
+editor diagnostics for the Phase 3 implementation also passed. Therefore the
+phase is complete for the implemented deterministic and local-smoke-test
+scope, with the real-time and labelled-accuracy limitations documented above.

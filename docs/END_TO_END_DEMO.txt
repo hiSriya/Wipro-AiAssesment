@@ -1,0 +1,64 @@
+END-TO-END DEMO
+===============
+
+The demo runs the four phases in order and prints each phase's metrics while
+it runs. It also writes reports/metrics/end_to_end_demo.json.
+
+CONTINUOUS LIVE MODE
+--------------------
+Run:
+  .\make\test.ps1 live
+
+This opens the real webcam and microphone, continues until q is pressed in the
+webcam window, and interacts turn by turn using only the selected real stack:
+Distil-Whisper ASR, SmolVLM-256M-Instruct, and Kokoro TTS. It prints Phase 1
+VAD, Phase 2 buffering, Phase 3 response/TTFAB, and Phase 4 playback status for
+each detected utterance. It uses the real speaker through sounddevice.
+
+Model policy:
+  live and phase3-real use SmolVLM only as the VLM.
+  phase3-compare is the explicit command for testing all configured model
+  backends. No comparison is run by live or the normal demo.
+
+Default demo input:
+  data/input/phase1/real_capture/webcam.mp4
+  data/input/phase1/real_capture/microphone.wav
+
+Run from PowerShell:
+  .\make\test.ps1 demo
+
+Run with custom files:
+  .\.venv\Scripts\python.exe -m scripts.run_end_to_end_demo `
+    --video path\to\video.mp4 `
+    --audio path\to\audio.wav `
+    --manifest path\to\manifest.json
+
+The audio must be supplied separately because OpenCV reads video frames but
+does not extract an MP4 audio track. If the video has an audio track, extract
+it to WAV with an installed FFmpeg, or provide the corresponding WAV directly.
+
+What is shown:
+  Phase 1: frame count, VAD precision/recall when a labelled manifest exists,
+           and utterance count.
+  Phase 2: input/selected frames, reduction ratio, token cost, and whether
+           semantic precision/recall is available.
+  Phase 3: real local ASR transcript, real VLM response, real TTS chunks,
+           TTFAB, and total response time.
+  Phase 4: acknowledgement latency, playback stop/flush counts, and target.
+
+Use --real-playback to route Phase 4 stop/flush operations to the real speaker
+through sounddevice. Without it, Phase 4 validates only the control path and
+does not claim physical speaker behavior.
+
+Interpretation:
+  Phase 1 precision/recall require speech ground-truth intervals.
+  Phase 2 semantic precision/recall require human keyframe labels.
+  Phase 3 uses the real local ASR/VLM/TTS adapters. The first run may take
+  several minutes on CPU while checkpoints load. Use .\make\test.ps1 phase3
+  for the separate deterministic regression benchmark.
+  Phase 4 demo cancellation is deterministic; real microphone/speaker/WebRTC
+  latency requires a hardware loopback test.
+
+Evaluation rubric status is included in the JSON report. It deliberately marks
+label-dependent or hardware-dependent criteria as partial instead of inventing
+accuracy values.
