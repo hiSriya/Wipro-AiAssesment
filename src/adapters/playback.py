@@ -34,6 +34,7 @@ class SoundDevicePlayback:
         samples = np.frombuffer(chunk.payload, dtype=np.int16)
         self._playing = True
         await asyncio.to_thread(sd.play, samples, chunk.sample_rate)
+        await asyncio.to_thread(sd.wait)
 
     async def stop(self) -> None:
         import sounddevice as sd
