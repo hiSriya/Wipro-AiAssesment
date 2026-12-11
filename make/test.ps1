@@ -30,6 +30,14 @@ if ($Target -eq "phase1") {
     $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
 } elseif ($Target -eq "phase3-real") {
     $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
+} elseif ($Target -eq "phase4") {
+    $Paths = @("tests/unit/phase4", "tests/integration/test_phase4_pipeline.py")
+} elseif ($Target -eq "demo") {
+    $Paths = @()
+} elseif ($Target -eq "live") {
+    $Paths = @()
+} elseif ($Target -eq "phase3-compare") {
+    $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
 } elseif ($Target -eq "vad-compare") {
     $Paths = @("tests/unit/phase1")
 } elseif ($Target -eq "ava") {
@@ -53,7 +61,14 @@ if ($ListOnly) {
 
 Push-Location $Root
 try {
-    if ($Target -eq "phase1") {
+    if ($Target -eq "live") {
+        & $Python -m scripts.live_multimodal_demo
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        exit 0
+    } elseif ($Target -eq "demo") {
+        & $Python -m scripts.run_end_to_end_demo
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase1") {
         & $Python -m scripts.generate_phase1_fixtures
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } elseif ($Target -eq "phase2") {
@@ -88,7 +103,13 @@ try {
         & $Python -m scripts.benchmark_phase3
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } elseif ($Target -eq "phase3-real") {
+        & $Python -m scripts.evaluate_local_models --only vlm
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase3-compare") {
         & $Python -m scripts.evaluate_local_models
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    } elseif ($Target -eq "phase4") {
+        & $Python -m tests.benchmarks.benchmark_barge_in
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     } elseif ($Target -eq "vad-compare") {
         & $Python -m scripts.evaluate_vad_backends

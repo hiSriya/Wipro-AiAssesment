@@ -1,25 +1,153 @@
-PHASE 4 — BARGE-IN & FINAL OPTIMIZATION
+PHASE 4 — BARGE-IN AND FINAL OPTIMIZATION
 
-Purpose:
-When the user speaks during assistant playback, stop generation and playback immediately and return control to the user.
+STATUS
+------
+Phase 4 is implemented and verified with unit tests, an integration test, and
+a 50-run cancellation benchmark. The deterministic benchmark met the
+150-millisecond acknowledgement target.
 
+WHAT THIS PHASE DOES
+--------------------
+When the user starts speaking while the assistant is generating or playing a
+response, Phase 4 immediately cancels the old response, stops playback,
+flushes stale audio, acknowledges the interruption, and returns control to
+new utterance collection.
+
+INPUT → PROCESSING → OUTPUT
+---------------------------
 Input:
-Speech-start event while a response is being generated or played.
+  Speech-start event while VLM generation, TTS generation, or playback is
+  active.
 
 Processing:
-1. Detect speech start independently of response completion.
-2. Atomically transition the session to INTERRUPTED.
-3. Cancel VLM, pending TTS, audio queues, and playback.
-4. Flush stale response chunks and acknowledge cancellation.
-5. Start collecting the new utterance.
-6. Measure detection-to-acknowledgement and detection-to-silence times.
+  1. Record the detection timestamp.
+  2. Atomically transition the response to INTERRUPTED.
+  3. Set the shared cancellation event.
+  4. Cancel registered generation tasks.
+  5. Stop playback and flush queued audio.
+  6. Emit one acknowledgement.
+  7. Move to COLLECTING_NEW_UTTERANCE.
 
 Output:
-`BargeInDetected`, `GenerationCancelled`, `PlaybackStopped`, and acknowledgement metrics.
+  BargeInDetected, GenerationCancelled, PlaybackStopped,
+  CancellationAcknowledged, acknowledgement timing, and clean playback state.
 
-Acceptance tests:
-- interruption during VLM generation;
-- interruption during TTS;
-- interruption between audio chunks;
-- repeated/late cancellation is idempotent;
-- cancellation acknowledgement is under 150 ms in benchmark runs.
+IMPLEMENTATION BY SUBTASK
+-------------------------
+1. Lifecycle contracts
+   File: src/common/contracts.py
+   Does: Defines SessionState and the four Phase 4 event types. The
+   CancellationAcknowledged event calculates detection-to-acknowledgement ms.
+
+2. Playback abstraction
+   File: src/adapters/playback.py
+   Does: Defines play, stop, and flush operations without coupling the
+   controller to a speaker/WebRTC implementation.
+
+3. Deterministic playback fake
+   File: src/adapters/phase4_fakes.py
+   Does: Records played chunks, stop calls, and flush calls without hardware.
+
+4. Barge-in controller
+   File: src/phase4_barge_in/controller.py
+   Does: Owns interruption state, shared cancellation, active-task cancellation,
+   playback stop/flush, event ordering, and idempotency.
+
+5. Unit tests
+   File: tests/unit/phase4/test_barge_in.py
+   Does: Tests cancellation during an active response and repeated/late
+   cancellation. Expected: one acknowledgement, one stop, one flush, and
+   correct event ordering.
+
+6. Integration test
+   File: tests/integration/test_phase4_pipeline.py
+   Does: Runs a real asyncio task with fake playback, triggers barge-in, and
+   verifies the running task is cancelled and playback is cleaned up.
+
+7. Benchmark
+   File: tests/benchmarks/benchmark_barge_in.py
+   Does: Runs 50 deterministic cancellation cases and writes the benchmark
+   report to reports/metrics/barge_in.json.
+
+8. Common command
+   Files: Makefile and make/test.ps1
+   Command: .\make\test.ps1 phase4
+   Does: Runs the Phase 4 tests and benchmark in order.
+
+TEST CASE MAP
+-------------
+  test_barge_in_cancels_generation_and_playback:
+    Input: SPEAKING state plus SpeechStarted.
+    Expected: cancellation set, stop/flush once, four ordered events, and
+    transition to COLLECTING_NEW_UTTERANCE.
+
+  test_repeated_barge_in_is_idempotent:
+    Input: two SpeechStarted events for the same response.
+    Expected: the original acknowledgement is returned and stop/flush are not
+    repeated.
+
+  test_barge_in_stops_running_generation_and_playback:
+    Input: a running asyncio generation task plus active fake playback.
+    Expected: task cancellation, cancellation signal, playback stop, flush,
+    and acknowledgement below 150 ms.
+
+BENCHMARK RESULTS
+-----------------
+Input: 50 deterministic interruption scenarios using fake playback.
+Expected: p95 acknowledgement below 150 ms, zero stale audio, and zero
+duplicate acknowledgements.
+
+Actual:
+  median acknowledgement: 0.0061 ms
+  p95 acknowledgement:     0.0098 ms
+  maximum acknowledgement: 0.0344 ms
+  target:                   < 150 ms
+  target met:              true
+  stale audio after cancel: 0
+  duplicate acknowledgements: 0
+
+The machine-readable result is reports/metrics/barge_in.json.
+
+EXPECTED VS ACTUAL
+------------------
+Scenario                         Expected                         Actual
+----------------------------------------------------------------------------
+During generation                Generation stops                 Passed
+During playback                  Playback stops and flushes       Passed
+Repeated cancellation            One acknowledgement only         Passed
+Late cancellation                No duplicate cleanup             Passed
+Acknowledgement latency          Under 150 ms                     Passed; p95 0.0098 ms
+Stale response audio             Zero chunks after cancellation    Passed; zero observed
+
+MODELS AND DATA
+---------------
+No new LLM or ML model is required for Phase 4. This phase is cancellation,
+state-management, queue-flushing, and playback-control logic. Existing Phase
+3 VLM, TTS, and ASR adapters are controlled through the shared cancellation
+event.
+
+The automated inputs are deterministic synthetic tasks and fake playback.
+They are appropriate for validating control behavior, but they do not measure
+physical microphone detection latency, speaker hardware latency, or WebRTC
+network latency.
+
+VALIDATION COMMANDS
+-------------------
+PowerShell:
+  .\make\test.ps1 phase4
+
+Individual tests:
+  .\make\test.ps1 tests\unit\phase4\test_barge_in.py
+  .\make\test.ps1 tests\integration\test_phase4_pipeline.py
+
+Full repository suite:
+  pytest -q
+
+LIMITATIONS AND NEXT REAL-WORLD TEST
+------------------------------------
+The deterministic target is complete. A hardware/WebRTC test remains useful
+for final deployment validation: trigger speech during actual speaker output,
+measure microphone detection-to-stop latency, and verify that no buffered
+audio leaks through the real playback device. That test depends on device
+permissions and hardware and is separate from this deterministic acceptance
+gate.

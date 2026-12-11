@@ -33,3 +33,19 @@ Do not move to the next phase until the current phase has deterministic unit tes
 6. Implement Phase 4 with a cancellation token shared by inference, TTS, and playback.
 7. Replace fake adapters with production adapters behind the same interfaces.
 8. Run the complete benchmark matrix and write the report/demo script.
+
+## 5. Real interactive demo commands
+
+The default interactive path uses the selected real local stack only:
+
+```powershell
+.\make\test.ps1 live
+```
+
+It opens the webcam and microphone, runs continuously until `q` is pressed,
+and reports each phase per utterance. `phase3-real` evaluates only the selected
+SmolVLM backend. Model comparison is explicit and isolated:
+
+```powershell
+.\make\test.ps1 phase3-compare
+```

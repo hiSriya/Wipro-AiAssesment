@@ -222,6 +222,44 @@ class Phase1Metrics:
     extra: dict[str, float] = field(default_factory=dict)
 
 
+class SessionState(StrEnum):
+    IDLE = "idle"
+    GENERATING = "generating"
+    SPEAKING = "speaking"
+    INTERRUPTED = "interrupted"
+    COLLECTING_NEW_UTTERANCE = "collecting_new_utterance"
+
+
+@dataclass(frozen=True, slots=True)
+class BargeInDetected:
+    session_id: str
+    timestamp: float
+    utterance_sequence_id: int
+
+
+@dataclass(frozen=True, slots=True)
+class GenerationCancelled:
+    session_id: str
+    timestamp: float
+
+
+@dataclass(frozen=True, slots=True)
+class PlaybackStopped:
+    session_id: str
+    timestamp: float
+
+
+@dataclass(frozen=True, slots=True)
+class CancellationAcknowledged:
+    session_id: str
+    detected_at: float
+    acknowledged_at: float
+
+    @property
+    def acknowledgement_ms(self) -> float:
+        return (self.acknowledged_at - self.detected_at) * 1000
+
+
 Event: TypeAlias = (
     AudioFrame | VideoFrame | SpeechStarted | SpeechEnded | Utterance | TransportError
 )
