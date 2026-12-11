@@ -7,7 +7,9 @@ Output: repeatable events and metrics without network access or credentials.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+import threading
+import time
+from collections.abc import AsyncIterator, Iterator
 
 from src.common.contracts import AudioChunk, MultimodalRequest, PartialText
 
@@ -46,3 +48,59 @@ class FakeTTS:
         if not cancel.is_set():
             yield AudioChunk(sequence_id, text, text.encode("utf-8"))
 
+
+
+class FakeASR:
+    """Deterministic ASR returning a fixed transcript after an optional delay."""
+
+    def __init__(self, transcript: str = "What do you see?", delay_s: float = 0.0) -> None:
+        self.transcript = transcript
+        self.delay_s = delay_s
+
+    async def transcribe(self, audio: object) -> str:
+        del audio
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
+        return self.transcript
+
+
+class ThreadedFakeVLM:
+    """Fake VLM that generates in a worker thread, like a real transformers model.
+
+    Each token takes ``step_s`` of blocking ``time.sleep`` in the thread and the
+    loop only checks the stop flag between steps, mirroring how a
+    ``StoppingCriteria`` is evaluated once per decoding step. ``stopped_at``
+    records when the worker thread actually exited, so tests and benchmarks can
+    measure whether barge-in stopped *compute*, not just bookkeeping.
+    """
+
+    def __init__(self, tokens: tuple[str, ...], step_s: float = 0.02) -> None:
+        self.tokens = tokens
+        self.step_s = step_s
+        self.stopped_at: float | None = None
+        self.completed = False
+
+    async def stream_response(
+        self, request: MultimodalRequest, cancel: asyncio.Event
+    ) -> AsyncIterator[PartialText]:
+        from src.common.threaded_stream import iterate_in_thread
+
+        self.stopped_at = None
+        self.completed = False
+        index = 0
+        async for token in iterate_in_thread(self._generate, cancel, name="fake-vlm"):
+            yield PartialText(index, token, False)
+            index += 1
+        if not cancel.is_set():
+            yield PartialText(index, "", True)
+
+    def _generate(self, stop: threading.Event) -> Iterator[str]:
+        try:
+            for token in self.tokens:
+                if stop.is_set():
+                    return
+                time.sleep(self.step_s)
+                yield token
+            self.completed = True
+        finally:
+            self.stopped_at = time.perf_counter()

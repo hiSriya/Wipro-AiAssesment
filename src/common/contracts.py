@@ -120,8 +120,14 @@ class AudioChunk:
 
 @dataclass(slots=True)
 class Phase3Metrics:
-    """Timing and ordering observations for one response pipeline run."""
+    """Timing and ordering observations for one response pipeline run.
 
+    All timestamps use ``time.perf_counter``. ``first_audio_at`` is when the
+    first audio chunk was handed to the output (playback/transport queue),
+    not merely produced by TTS.
+    """
+
+    utterance_ended_at: float | None = None
     response_started_at: float | None = None
     first_text_at: float | None = None
     first_audio_at: float | None = None
@@ -132,10 +138,25 @@ class Phase3Metrics:
     cancelled: bool = False
 
     @property
-    def ttfab_ms(self) -> float | None:
+    def pipeline_ttfab_ms(self) -> float | None:
+        """First audio out, measured from the start of Phase 3 only."""
         if self.response_started_at is None or self.first_audio_at is None:
             return None
         return (self.first_audio_at - self.response_started_at) * 1000
+
+    @property
+    def ttfab_ms(self) -> float | None:
+        """TTFAB as the problem statement defines it: from end of user speech.
+
+        Falls back to ``pipeline_ttfab_ms`` when the caller did not supply the
+        utterance end time (for example in isolated Phase 3 tests).
+        """
+        if self.first_audio_at is None:
+            return None
+        reference = self.utterance_ended_at
+        if reference is None:
+            return self.pipeline_ttfab_ms
+        return (self.first_audio_at - reference) * 1000
 
     @property
     def total_response_ms(self) -> float | None:
@@ -156,7 +177,14 @@ class Phase3Result:
 
 @dataclass(slots=True)
 class Phase2Metrics:
-    """Runtime counters produced by the visual buffer and selector."""
+    """Runtime counters produced by the visual buffer and selector.
+
+    ``received_frames``, ``dropped_frames``, ``corrupt_frames``,
+    ``stale_frames`` and ``buffer_peak_size`` are cumulative ingest counters.
+    ``selected_frames``, ``duplicate_frames``, ``estimated_token_cost`` and
+    ``selection_latency_ms`` describe the most recent ``build_context`` call:
+    the buffer is re-scored on every call, so accumulating them double-counts.
+    """
 
     received_frames: int = 0
     selected_frames: int = 0
@@ -192,6 +220,9 @@ class Utterance:
     audio_frames: tuple[AudioFrame, ...]
     transcript: str | None = None
     vad_confidence: float | None = None
+    # When the user actually stopped speaking. ``end_timestamp`` is later: it
+    # includes the VAD end-of-speech silence wait. TTFAB is measured from here.
+    last_speech_timestamp: float | None = None
 
     @property
     def duration_ms(self) -> float:

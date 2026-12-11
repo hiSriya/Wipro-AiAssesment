@@ -12,7 +12,7 @@ def create_vad(config: Phase1Config, metrics: Phase1Metrics) -> VADBackend:
     """Return the configured backend with a clear optional-dependency error."""
 
     if config.vad_backend == "energy":
-        return EnergyVAD(config, metrics=metrics)
+        return EnergyVAD(config, speech_threshold=config.energy_threshold, metrics=metrics)
     if config.vad_backend == "silero":
         from src.phase1_ingestion.silero_vad import SileroVAD
 

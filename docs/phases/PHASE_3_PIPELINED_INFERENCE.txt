@@ -216,3 +216,26 @@ The full automated suite passed: 42 tests passed. Python compilation and
 editor diagnostics for the Phase 3 implementation also passed. Therefore the
 phase is complete for the implemented deterministic and local-smoke-test
 scope, with the real-time and labelled-accuracy limitations documented above.
+
+
+UPDATE (streaming rework)
+-------------------------
+Earlier results in this document were produced by a non-streaming pipeline:
+the VLM adapters returned the whole answer as one chunk, Kokoro synthesized a
+whole segment before yielding, the orchestrator returned only after all audio
+existed, and "TTFAB" was measured from the start of Phase 3 to TTS output,
+excluding the endpoint wait and ASR. The CPU timings above (96 s ASR, 205 s VLM,
+40 s TTS) mean the 500 ms target is not met on that machine. Treating CPU
+runtimes as "not a failure" does not satisfy the requirement.
+
+Current implementation:
+  - VLM: TextIteratorStreamer token streaming; a StoppingCriteria tied to the
+    cancel event (src/adapters/hf_streaming.py, hf_vlm.py).
+  - TTS: Kokoro audio is forwarded per phrase (src/adapters/kokoro_tts.py).
+  - Orchestrator: VLM -> segment queue -> TTS worker -> audio_out queue, all
+    concurrent; first audio is handed to playback before the response ends.
+  - TTFAB = end of user speech (VAD last_speech_timestamp) -> first chunk handed
+    to the output; the live agent also reports estimated speaker time.
+  - Benchmark: scripts/benchmark_phase3.py --backend fake|local
+    -> reports/metrics/phase3_ttfab_<backend>.json (cold and warm, median/p95).
+  - Tests: tests/unit/phase3/test_orchestrator_streaming.py.

@@ -36,16 +36,24 @@ Do not move to the next phase until the current phase has deterministic unit tes
 
 ## 5. Real interactive demo commands
 
-The default interactive path uses the selected real local stack only:
+Linux/macOS (Windows: `.\make\test.ps1 <target>`):
 
-```powershell
-.\make\test.ps1 live
+```bash
+make install install-models
+make live          # webcam + microphone agent; press q or Ctrl+C to stop
+make bench-local   # end-of-speech TTFAB with the real models, cold and warm runs
 ```
 
-It opens the webcam and microphone, runs continuously until `q` is pressed,
-and reports each phase per utterance. `phase3-real` evaluates only the selected
-SmolVLM backend. Model comparison is explicit and isolated:
+The live agent prints, for each turn, the latency from the end of user speech:
+the endpoint wait, ASR, the VLM's first token, the first audio chunk, and the
+estimated time the audio reached the speaker. Barge-in prints
+detection-to-stopped and speech-onset-to-stopped times.
 
-```powershell
-.\make\test.ps1 phase3-compare
-```
+## 6. Gate status (honest)
+
+| Phase | Exit test | Status |
+|---|---|---|
+| 1 | transport survives reconnects; VAD precision/recall reported | VAD reported; **reconnect and network server not done** |
+| 2 | frame reduction and retention reported | reduction reported; **retention needs labelled keyframes** |
+| 3 | median/p95 TTFAB across repeated runs | fake: done; **real models: run `make bench-local` on a GPU** |
+| 4 | cancellation within 150 ms | done against a streaming response (in-process); device-level test pending |

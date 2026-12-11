@@ -27,7 +27,7 @@ if ($Target -eq "phase1") {
 } elseif ($Target -eq "phase2-compare") {
     $Paths = @("tests/unit/phase2", "tests/integration/test_phase2_pipeline.py")
 } elseif ($Target -eq "phase3") {
-    $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
+    $Paths = @("tests/unit/phase3", "tests/unit/common", "tests/integration/test_pipeline.py")
 } elseif ($Target -eq "phase3-real") {
     $Paths = @("tests/unit/phase3", "tests/integration/test_pipeline.py")
 } elseif ($Target -eq "phase4") {

@@ -38,6 +38,7 @@ class VisualSelector:
         """
 
         del conversation_state
+        self.metrics.duplicate_frames = 0
         if not frames:
             return ()
 
@@ -60,7 +61,6 @@ class VisualSelector:
                 and change < self.config.scene_change_threshold
             ):
                 self.metrics.duplicate_frames += 1
-                self.metrics.dropped_frames += 1
                 previous_hash = current_hash
                 continue
 

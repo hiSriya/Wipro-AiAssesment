@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 from src.common.config import Phase1Config
-from src.common.contracts import Event, Phase1Metrics
+from src.common.contracts import Event, Phase1Metrics, VideoFrame
 from src.common.event_bus import BoundedEventQueue, QueueClosed
 from src.phase1_ingestion.transport import TransportValidator
 from src.phase1_ingestion.vad_factory import create_vad
@@ -37,11 +37,21 @@ class Phase1Session:
 
     async def ingest_video(self, **kwargs: object) -> None:
         frame = self.transport.validate_video(session_id=self.session_id, **kwargs)  # type: ignore[arg-type]
-        try:
-            self.video_queue.put_nowait(frame)
-        except asyncio.QueueFull:
+        if self.video_queue.closed:
+            return
+        if len(self.video_queue) >= self.video_queue.maxsize:
+            # Live video: the freshest frame is the useful one, so evict the
+            # oldest queued frame rather than rejecting the new one.
+            self.video_queue.get_nowait()
             self.metrics.dropped_video_frames += 1
             self.metrics.queue_overflows += 1
+        self.video_queue.put_nowait(frame)
+
+    async def next_video(self) -> VideoFrame:
+        """Return the next queued video frame (raises QueueClosed on close)."""
+        frame = await self.video_queue.get()
+        self.video_queue.task_done()
+        return frame
 
     async def next_event(self) -> Event:
         event = await self.events.get()

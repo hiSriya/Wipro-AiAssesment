@@ -20,11 +20,12 @@ import soundfile as sf
 from scripts.evaluate_phase1 import evaluate_audio
 from scripts.evaluate_phase2_video import evaluate
 from src.adapters.kokoro_tts import KokoroTTS
+from src.adapters.fakes import FakeTTS, ThreadedFakeVLM
 from src.adapters.phase4_fakes import FakePlayback
-from src.adapters.playback import SoundDevicePlayback
+from src.adapters.playback import SoundDevicePlayback, play_stream
 from src.adapters.smol_vlm import SmolVLM
 from src.adapters.whisper_asr import WhisperASR
-from src.common.contracts import MultimodalRequest, SessionState, VisualContext, VisualFrame
+from src.common.contracts import MultimodalRequest, VisualContext, VisualFrame
 from src.phase3_inference.memory import ConversationMemory
 from src.phase3_inference.orchestrator import Phase3Orchestrator
 from src.phase4_barge_in.controller import BargeInController
@@ -84,17 +85,36 @@ async def phase3(audio: Path, video: Path) -> dict[str, object]:
 
 
 async def phase4(real_playback: bool) -> dict[str, object]:
+    """Interrupt a response that is actually streaming into playback."""
     playback = SoundDevicePlayback() if real_playback else FakePlayback()
-    controller = BargeInController("demo", playback, state=SessionState.SPEAKING)
+    controller = BargeInController("demo", playback)
+    cancel = controller.start_response()
+    vlm = ThreadedFakeVLM(tuple(f"This is streamed sentence {i}. " for i in range(40)), step_s=0.02)
+    audio_out: asyncio.Queue = asyncio.Queue(maxsize=8)
+    generation = asyncio.create_task(
+        Phase3Orchestrator(vlm, FakeTTS(delay_s=0.005)).run(
+            MultimodalRequest("demo", "barge-in demo", None), cancel, audio_out=audio_out
+        )
+    )
+    player = asyncio.create_task(play_stream(audio_out, playback, cancel))
+    controller.register_task(generation)
+    controller.register_task(player)
+    await asyncio.sleep(0.2)  # let the response stream for a moment
     acknowledgement = await controller.handle_speech_started(1)
+    await asyncio.sleep(0.1)
+    if isinstance(playback, SoundDevicePlayback):
+        playback.close()
     return {
         "acknowledgement_ms": acknowledgement.acknowledgement_ms,
+        "generation_thread_stop_ms": (vlm.stopped_at - acknowledgement.detected_at) * 1000 if vlm.stopped_at else None,
+        "generation_completed_anyway": vlm.completed,
         "target_ms": 150,
         "target_met": acknowledgement.acknowledgement_ms < 150,
         "playback_stops": playback.stop_count,
         "playback_flushes": playback.flush_count,
         "event_count": len(controller.events),
-        "playback_backend": "sounddevice" if real_playback else "deterministic_control_only",
+        "vlm_backend": "threaded fake (worker-thread generation, 20 ms/token)",
+        "playback_backend": "sounddevice" if real_playback else "fake",
     }
 
 
@@ -131,14 +151,13 @@ def main() -> None:
         "phase2": p2,
         "phase3": p3,
         "phase4": p4,
-        "rubric": {
-            "phase1_transport_vad_15": "partial: transport is exercised; labelled VAD metrics require manifest ground truth",
-            "phase2_visual_filtering_15": "partial: reduction/token metrics available; semantic precision/recall requires human keyframe labels",
-            "phase3_ttfab_accuracy_25": "partial: real local models run; visual/verbal accuracy requires labels",
-            "phase4_barge_in_15": "passed cancellation target; real speaker requires --real-playback",
-            "architecture_15": "implemented async phase boundaries and adapter protocols",
-            "quality_reproducibility_15": "scripted demo and JSON metrics available",
-        },
+        "limitations": [
+            "Phase 1: offline WAV replay; no network WebSocket server; reconnect not measured.",
+            "Phase 2: no human keyframe labels, so semantic retention is not measured.",
+            "Phase 3: ttfab_ms here excludes the VAD endpoint wait; see scripts/benchmark_phase3.py "
+            "for end-of-speech TTFAB. Visual-verbal accuracy is not evaluated.",
+            "Phase 4: in-process fake VLM; excludes VAD confirmation and audio-device latency.",
+        ],
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

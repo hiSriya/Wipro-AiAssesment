@@ -2,26 +2,31 @@ Wipro-AiAssesment/
 ├── Problem_Statement.md
 ├── PROJECT_PLAN.md
 ├── ARCHITECTURE.md
-├── README.md
+├── README.md                # setup, run, status, latency budget
 ├── TECHNOLOGY_STACK.txt
 ├── TESTING_STRATEGY.txt
-├── configs/                 # YAML configuration; no secrets
-├── data/input/              # synthetic/consented media fixtures
-├── data/output/             # local generated outputs; normally gitignored
-├── docs/phases/             # phase-by-phase implementation and acceptance criteria
-├── make/                    # common PowerShell test dispatcher
-├── reports/metrics/         # JSON/CSV benchmark results
-├── scripts/                 # repeatable test and benchmark entry points
+├── Dockerfile / .dockerignore
+├── Makefile                 # Linux/macOS targets (install, test, bench, live)
+├── pyproject.toml           # dependencies + optional extras
+├── configs/default.yaml     # loaded by src/common/config.py; no secrets
+├── data/input/              # synthetic and consented media fixtures
+├── data/output/             # local generated outputs (gitignored)
+├── docs/phases/             # phase-by-phase implementation and acceptance notes
+├── make/test.ps1            # Windows dispatcher (same targets as Makefile)
+├── reports/                 # text summaries
+│   └── metrics/             # JSON benchmark results (tracked in git)
+├── scripts/                 # entry points: live agent, demo, benchmarks, evaluators
+│   └── live_multimodal_demo.py   # the real-time agent (webcam + mic + speaker)
 ├── src/
-│   ├── common/              # contracts, clock, config, bounded event bus
-│   ├── phase1_ingestion/    # transport, VAD, session lifecycle
-│   ├── phase2_visual/       # buffer, frame selection, token budget
-│   ├── phase3_inference/    # orchestration, segmentation, memory
+│   ├── common/              # contracts, config loader, queues, thread bridge, stats
+│   ├── phase1_ingestion/    # transport validation, VAD (energy/Silero), session
+│   ├── phase2_visual/       # ring buffer, frame selection, token budget
+│   ├── phase3_inference/    # streaming orchestrator, segmenter, memory
 │   ├── phase4_barge_in/     # interruption state machine and cancellation
-│   ├── adapters/            # VLM/TTS/transport interfaces and fakes
-│   └── api/                 # WebSocket/WebRTC-facing endpoints
+│   ├── adapters/            # ASR/VLM/TTS/playback protocols, real adapters, fakes
+│   └── api/                 # transport-neutral message router (no server yet)
 └── tests/
-    ├── unit/phase1..phase4/ # one focused test scenario per file
+    ├── unit/common, unit/phase1..phase4
     ├── integration/         # fake-adapter end-to-end tests
-    ├── benchmarks/          # TTFAB and cancellation benchmarks
-    └── fixtures/             # documented synthetic/consented inputs
+    ├── benchmarks/          # barge-in benchmark (TTFAB: scripts/benchmark_phase3.py)
+    └── fixtures/            # documented synthetic/consented inputs

@@ -2,58 +2,49 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import AsyncIterator
-from io import BytesIO
 from typing import Any
 
-from src.adapters.device import transformers_device
-from src.common.contracts import MultimodalRequest, PartialText
+from src.adapters.device import inference_device
+from src.adapters.hf_vlm import TransformersVLM
 
 
-class SmolVLM:
-    """Apache-2.0 SmolVLM image/text adapter using Transformers."""
+class SmolVLM(TransformersVLM):
+    """Apache-2.0 SmolVLM image/text adapter with token streaming."""
 
-    def __init__(self, model_name: str = "HuggingFaceTB/SmolVLM-256M-Instruct") -> None:
-        self.model_name = model_name
-        self._pipeline: Any = None
+    def __init__(
+        self,
+        model_name: str = "HuggingFaceTB/SmolVLM-256M-Instruct",
+        *,
+        max_new_tokens: int = 96,
+        image_splitting: bool = False,
+        image_longest_edge: int = 512,
+    ) -> None:
+        super().__init__(model_name, max_new_tokens=max_new_tokens)
+        self.image_splitting = image_splitting
+        self.image_longest_edge = image_longest_edge
 
-    def _load(self) -> None:
-        if self._pipeline is not None:
-            return
+    def _load_components(self) -> tuple[Any, Any]:
         try:
-            from transformers import pipeline
+            import torch
+            from transformers import AutoModelForImageTextToText, AutoProcessor
         except ImportError as exc:
-            raise RuntimeError("SmolVLM requires transformers, torch, and accelerate") from exc
+            raise RuntimeError("SmolVLM requires the [local_phase3] extra (torch, transformers)") from exc
+        device = inference_device()
+        dtype = torch.bfloat16 if device == "cuda" else torch.float32
         try:
-            self._pipeline = pipeline(
-                "image-text-to-text",
-                model=self.model_name,
-                device=transformers_device(),
+            # Default preprocessing upscales every frame to 2048 px and splits it
+            # into 512 px tiles: ~880 tokens and ~14 s of CPU prefill for one
+            # webcam frame. One 512 px tile is ~80 tokens and ~1 s.
+            processor = AutoProcessor.from_pretrained(
+                self.model_name,
+                do_image_splitting=self.image_splitting,
+                size={"longest_edge": self.image_longest_edge},
             )
+            model = AutoModelForImageTextToText.from_pretrained(self.model_name, dtype=dtype)
         except Exception as exc:
             raise RuntimeError(f"Could not load local SmolVLM checkpoint: {exc}") from exc
+        return processor, model.to(device).eval()
 
-    async def stream_response(
-        self, request: MultimodalRequest, cancel: object
-    ) -> AsyncIterator[PartialText]:
-        if cancel.is_set():
-            return
-        await asyncio.to_thread(self._load)
-        if cancel.is_set():
-            return
-        from PIL import Image
-
-        content: list[dict[str, Any]] = []
-        if request.visual_context is not None:
-            for frame in request.visual_context.frames:
-                content.append(
-                    {"type": "image", "image": Image.open(BytesIO(frame.payload)).convert("RGB")}
-                )
-        content.append({"type": "text", "text": request.transcript})
-        messages = [{"role": "user", "content": content}]
-        output = await asyncio.to_thread(
-            self._pipeline, text=messages, max_new_tokens=96
-        )
-        text = str(output[0]["generated_text"][-1]["content"])
-        yield PartialText(0, text, True)
+    def _model_inputs(self, prompt: str, images: list[Any]) -> Any:
+        # Idefics3/SmolVLM processor: a single prompt string with all of its images.
+        return self._processor(text=prompt, images=images or None, return_tensors="pt")

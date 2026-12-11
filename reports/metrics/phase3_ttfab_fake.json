@@ -1,0 +1,228 @@
+{
+  "evaluation_type": "phase3_end_to_end_ttfab_fake",
+  "definition": "end of user speech -> first response audio chunk handed to output; endpoint wait (config) + ASR + Phase 3 time-to-first-chunk",
+  "generated_at": "2026-12-11T17:01:02+0530",
+  "host": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3"
+  },
+  "models": {
+    "asr": "FakeASR 30 ms",
+    "vlm": "FakeVLM 40 ms/chunk",
+    "tts": "FakeTTS 20 ms/segment",
+    "device": "n/a"
+  },
+  "target_ms": 500,
+  "endpoint_wait_ms": 250,
+  "runs": 20,
+  "cold_run": null,
+  "warm": {
+    "endpoint_wait_ms": {
+      "runs": 20,
+      "median": 250.0,
+      "p95": 250,
+      "max": 250,
+      "min": 250
+    },
+    "asr_ms": {
+      "runs": 20,
+      "median": 30.326407504617237,
+      "p95": 30.543232991476543,
+      "max": 30.756841006223112,
+      "min": 30.215244012651965
+    },
+    "vlm_first_text_ms": {
+      "runs": 20,
+      "median": 40.52136349491775,
+      "p95": 40.62200400221627,
+      "max": 40.73210500064306,
+      "min": 40.33804401115049
+    },
+    "phase3_first_chunk_ms": {
+      "runs": 20,
+      "median": 61.029210504784714,
+      "p95": 61.323442991124466,
+      "max": 61.431438007275574,
+      "min": 60.791222989792004
+    },
+    "ttfab_ms": {
+      "runs": 20,
+      "median": 341.57608949317364,
+      "p95": 342.09368099982385,
+      "max": 342.18239699839614,
+      "min": 341.3439569994807
+    },
+    "total_response_ms": {
+      "runs": 20,
+      "median": 504.0017674982664,
+      "p95": 505.36649899731856,
+      "max": 505.5592979915673,
+      "min": 503.457711005467
+    }
+  },
+  "target_met_p95": true,
+  "first_audio_before_completion": true,
+  "samples": [
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.41532199131325,
+      "vlm_first_text_ms": 40.73210500064306,
+      "phase3_first_chunk_ms": 61.431438007275574,
+      "ttfab_ms": 342.18239699839614,
+      "total_response_ms": 505.5592979915673
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.248280003434047,
+      "vlm_first_text_ms": 40.60248099267483,
+      "phase3_first_chunk_ms": 61.323442991124466,
+      "ttfab_ms": 341.8834920012159,
+      "total_response_ms": 505.1154250104446
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.275006996816956,
+      "vlm_first_text_ms": 40.514869993785396,
+      "phase3_first_chunk_ms": 61.21663500380237,
+      "ttfab_ms": 341.8118839908857,
+      "total_response_ms": 504.1996609943453
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.332670008647256,
+      "vlm_first_text_ms": 40.44885800976772,
+      "phase3_first_chunk_ms": 61.14173500100151,
+      "ttfab_ms": 341.74920100485906,
+      "total_response_ms": 504.14101900241803
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.215244012651965,
+      "vlm_first_text_ms": 40.52693500125315,
+      "phase3_first_chunk_ms": 61.029470001813024,
+      "ttfab_ms": 341.41924600407947,
+      "total_response_ms": 503.8473130116472
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.261904990766197,
+      "vlm_first_text_ms": 40.3872750030132,
+      "phase3_first_chunk_ms": 60.90375799976755,
+      "ttfab_ms": 341.3439569994807,
+      "total_response_ms": 503.7274450005498
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.34025800297968,
+      "vlm_first_text_ms": 40.33804401115049,
+      "phase3_first_chunk_ms": 60.87739500799216,
+      "ttfab_ms": 341.4779270096915,
+      "total_response_ms": 503.8266360061243
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.23767500417307,
+      "vlm_first_text_ms": 40.589416996226646,
+      "phase3_first_chunk_ms": 61.2467570026638,
+      "ttfab_ms": 341.67369500210043,
+      "total_response_ms": 503.85493600333575
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.320145000587218,
+      "vlm_first_text_ms": 40.5483020003885,
+      "phase3_first_chunk_ms": 61.03301099210512,
+      "ttfab_ms": 341.5565219911514,
+      "total_response_ms": 503.84852700517513
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.256313999416307,
+      "vlm_first_text_ms": 40.52971499913838,
+      "phase3_first_chunk_ms": 60.92837700271048,
+      "ttfab_ms": 341.36630699504167,
+      "total_response_ms": 504.06862200179603
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.282941996119916,
+      "vlm_first_text_ms": 40.48601200338453,
+      "phase3_first_chunk_ms": 60.920204006833956,
+      "ttfab_ms": 341.4120289962739,
+      "total_response_ms": 503.8201650022529
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.521634995238855,
+      "vlm_first_text_ms": 40.45873699942604,
+      "phase3_first_chunk_ms": 61.0262599948328,
+      "ttfab_ms": 341.75166400382295,
+      "total_response_ms": 504.14253000053577
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.253539996920153,
+      "vlm_first_text_ms": 40.439713004161604,
+      "phase3_first_chunk_ms": 60.92473299941048,
+      "ttfab_ms": 341.4288859930821,
+      "total_response_ms": 503.59431898687035
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.375340997125022,
+      "vlm_first_text_ms": 40.58077299850993,
+      "phase3_first_chunk_ms": 61.13471199932974,
+      "ttfab_ms": 341.7840170004638,
+      "total_response_ms": 503.91041199327447
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.23192399996333,
+      "vlm_first_text_ms": 40.51579198858235,
+      "phase3_first_chunk_ms": 61.05035200016573,
+      "ttfab_ms": 341.5087780012982,
+      "total_response_ms": 504.0356969984714
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.399387993384153,
+      "vlm_first_text_ms": 40.509089987608604,
+      "phase3_first_chunk_ms": 61.01334298728034,
+      "ttfab_ms": 341.5956569951959,
+      "total_response_ms": 503.96783799806144
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.35909400205128,
+      "vlm_first_text_ms": 40.55456801143009,
+      "phase3_first_chunk_ms": 60.922403004951775,
+      "ttfab_ms": 341.47000199300237,
+      "total_response_ms": 503.457711005467
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.390030005946755,
+      "vlm_first_text_ms": 40.385146989137866,
+      "phase3_first_chunk_ms": 60.791222989792004,
+      "ttfab_ms": 341.36715800559614,
+      "total_response_ms": 504.3217079946771
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.543232991476543,
+      "vlm_first_text_ms": 40.62200400221627,
+      "phase3_first_chunk_ms": 61.26485898857936,
+      "ttfab_ms": 342.09368099982385,
+      "total_response_ms": 505.36649899731856
+    },
+    {
+      "endpoint_wait_ms": 250,
+      "asr_ms": 30.756841006223112,
+      "vlm_first_text_ms": 40.59228900587186,
+      "phase3_first_chunk_ms": 61.028951007756405,
+      "ttfab_ms": 342.0217329985462,
+      "total_response_ms": 504.148937005084
+    }
+  ],
+  "note": "Fake providers: measures pipeline overhead and streaming, not model latency."
+}

@@ -32,6 +32,10 @@ class ResponseSegmenter:
             self._buffer = ""
         return tuple(segments)
 
+    def reset(self) -> None:
+        """Drop buffered text, e.g. left over from a cancelled response."""
+        self._buffer = ""
+
     def flush(self) -> tuple[str, ...]:
         return self.feed("", is_final=True)
 

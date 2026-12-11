@@ -58,3 +58,49 @@ def test_silero_adapter_converts_iterator_events() -> None:
     assert metrics.speech_ended == 1
     assert metrics.utterances == 1
     assert metrics.extra["silero_inference_count"] == 2
+
+
+class ScriptedIterator:
+    """Replays (result, speech probability) pairs, one per 32 ms chunk."""
+
+    def __init__(self, script: list[tuple[dict[str, float] | None, float]]) -> None:
+        self.script = list(script)
+        self.last_probability: float | None = None
+
+    def __call__(self, audio: object, *, return_seconds: bool) -> dict[str, float] | None:
+        del audio, return_seconds
+        result, self.last_probability = self.script.pop(0) if self.script else (None, 0.0)
+        return result
+
+
+def _feed(backend: SileroVAD, count: int) -> list[object]:
+    events: list[object] = []
+    for sequence_id in range(count):
+        events += backend.feed(_frame(sequence_id))
+    return events
+
+
+def test_short_noise_burst_is_rejected_without_events() -> None:
+    # One 32 ms chunk of "speech" (a click or chirp), then silence until the end.
+    script = [({"start": 0.0}, 0.9)] + [(None, 0.1)] * 8 + [({"end": 0.05}, 0.1)]
+    metrics = Phase1Metrics()
+    backend = SileroVAD(
+        Phase1Config(min_speech_ms=200), metrics=metrics, iterator=ScriptedIterator(script)
+    )
+
+    assert _feed(backend, 20) == []
+    assert metrics.speech_started == 0
+    assert metrics.extra["silero_rejected_blips"] == 1
+
+
+def test_sustained_speech_is_confirmed_after_min_speech_ms() -> None:
+    script = [({"start": 0.0}, 0.9)] + [(None, 0.9)] * 9 + [({"end": 0.35}, 0.1)]
+    backend = SileroVAD(Phase1Config(min_speech_ms=200), iterator=ScriptedIterator(script))
+
+    events = _feed(backend, 24)
+
+    started = [event for event in events if isinstance(event, SpeechStarted)]
+    assert len(started) == 1
+    assert started[0].sequence_id == 0  # the utterance still begins at the speech onset
+    utterance = next(event for event in events if isinstance(event, Utterance))
+    assert utterance.audio_frames[0].sequence_id == 0

@@ -47,6 +47,7 @@ class EnergyVAD:
         self._silence_ms = 0.0
         self._active = False
         self._utterance_number = 0
+        self._last_speech_end: float | None = None
 
     def decide(self, frame: AudioFrame) -> VADDecision:
         if frame.sample_width != 2:
@@ -63,6 +64,8 @@ class EnergyVAD:
         decision = self.decide(frame)
         events: list[Event] = []
         frame_ms = frame.duration_ms
+        if decision.is_speech:
+            self._last_speech_end = frame.capture_timestamp + frame_ms / 1000
         if not self._active:
             if decision.is_speech:
                 self._pending.append(frame)
@@ -106,6 +109,7 @@ class EnergyVAD:
             start_timestamp=start,
             end_timestamp=end,
             audio_frames=frames,
+            last_speech_timestamp=self._last_speech_end,
         )
         events: list[Event] = [
             SpeechEnded(last_frame.session_id, end, last_frame.sequence_id),

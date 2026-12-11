@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
+from pathlib import Path
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,13 +16,23 @@ class Phase1Config:
     audio_queue_size: int = 64
     video_queue_size: int = 16
     speech_start_frames: int = 2
-    speech_end_silence_ms: int = 500
+    # End-of-speech silence the VAD waits for. Every millisecond here is spent
+    # inside the 500 ms TTFAB budget, so keep it as small as false endpoints allow.
+    speech_end_silence_ms: int = 250
     minimum_utterance_ms: int = 200
     maximum_utterance_ms: int = 30_000
     maximum_audio_payload_bytes: int = 8_192
     maximum_video_payload_bytes: int = 2_000_000
+    # Energy is the dependency-free default for unit tests. Live use should
+    # select "silero" (configs/default.yaml does): it is far more precise on
+    # AVA-Speech (see reports/phase1_vad_comparison.txt).
     vad_backend: str = "energy"
     silero_threshold: float = 0.5
+    # Silero only: a sound must contain this much voiced audio before it counts
+    # as speech. Filters clicks, breath and wind bursts on the microphone. 0
+    # keeps the raw VADIterator behaviour (fires on a single 32 ms chunk).
+    min_speech_ms: int = 0
+    energy_threshold: float = 0.02
 
     def __post_init__(self) -> None:
         if self.audio_sample_rate <= 0 or self.audio_channels <= 0:
@@ -37,6 +49,10 @@ class Phase1Config:
             raise ValueError("vad_backend must be 'energy' or 'silero'")
         if not 0.0 <= self.silero_threshold <= 1.0:
             raise ValueError("silero_threshold must be between 0 and 1")
+        if not 0.0 <= self.energy_threshold <= 1.0:
+            raise ValueError("energy_threshold must be between 0 and 1")
+        if self.min_speech_ms < 0:
+            raise ValueError("min_speech_ms must not be negative")
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,3 +92,52 @@ class Phase2Config:
         if not 0.0 <= self.embedding_similarity_threshold <= 1.0:
             raise ValueError("embedding similarity threshold must be between 0 and 1")
 
+
+
+@dataclass(frozen=True, slots=True)
+class LatencyTargets:
+    ttfab_ms: float = 500.0
+    barge_in_ms: float = 150.0
+
+
+@dataclass(frozen=True, slots=True)
+class RuntimeConfig:
+    phase1: Phase1Config
+    phase2: Phase2Config
+    targets: LatencyTargets
+
+
+_SECTIONS: dict[str, type] = {
+    "phase1": Phase1Config,
+    "phase2": Phase2Config,
+    "targets": LatencyTargets,
+}
+
+
+def load_config(path: Path | str | None = None) -> RuntimeConfig:
+    """Load ``configs/default.yaml``-style settings into the typed dataclasses.
+
+    Unknown sections or keys raise ``ValueError`` so the YAML can never drift
+    silently away from the code again. ``None`` returns code defaults.
+    """
+    if path is None:
+        return RuntimeConfig(Phase1Config(), Phase2Config(), LatencyTargets())
+    import yaml
+
+    raw: Any = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: top level must be a mapping")
+    unknown_sections = set(raw) - set(_SECTIONS)
+    if unknown_sections:
+        raise ValueError(f"{path}: unknown sections {sorted(unknown_sections)}")
+    built: dict[str, object] = {}
+    for section, cls in _SECTIONS.items():
+        values = raw.get(section) or {}
+        if not isinstance(values, dict):
+            raise ValueError(f"{path}: section '{section}' must be a mapping")
+        allowed = {item.name for item in fields(cls)}
+        unknown = set(values) - allowed
+        if unknown:
+            raise ValueError(f"{path}: unknown keys in '{section}': {sorted(unknown)}")
+        built[section] = cls(**values)
+    return RuntimeConfig(**built)  # type: ignore[arg-type]

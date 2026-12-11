@@ -26,6 +26,8 @@ class DinoV2Selector:
         self._embedder = embedder or self._load_embedder()
 
     def score_candidates(self, frames: tuple[VisualFrame, ...]) -> tuple[ScoredVisualFrame, ...]:
+        self.metrics.duplicate_frames = 0
+        self.metrics.selection_latency_ms = 0.0
         if not frames:
             return ()
         candidates: list[ScoredVisualFrame] = [
@@ -41,7 +43,6 @@ class DinoV2Selector:
             similarity = float(np.dot(previous_embedding, embedding))
             if similarity >= self.config.embedding_similarity_threshold:
                 self.metrics.duplicate_frames += 1
-                self.metrics.dropped_frames += 1
                 previous_embedding = embedding
                 continue
             change = max(0.0, min(1.0, 1.0 - similarity))

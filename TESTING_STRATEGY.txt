@@ -2,13 +2,14 @@ Every phase must have three test levels:
 
 1. Unit tests: deterministic tests for one module, with fake clocks and fake adapters where timing is involved.
 2. Integration tests: connect the phase's modules through bounded queues and verify the event contract.
-3. Benchmark tests: repeat enough runs to produce median, p95, and worst observed values. Save JSON/CSV under reports/metrics/.
+3. Benchmark tests: repeat enough runs to produce median, p95, and worst observed values. Save JSON under reports/metrics/ and commit it.
+   Report only observed values; never hard-code a metric (for example "stale chunks: 0") in a benchmark.
 
 Test organization:
 
 - Keep one test scenario per file so its input and expected output are immediately visible.
 - Every test file starts with a comment/docstring describing the scenario, input, and expected output.
-- Use `make/test.ps1 phase1` to run the Phase 1 folder plus its integration test.
+- Linux/macOS: `make phase1` (or `make test` for everything). Windows: `make/test.ps1 phase1`.
 - Use `make/test.ps1 test_vad_noise.py` or a relative path to run one test file.
 - Add `-ListOnly` to either command to verify selected files without running pytest.
 

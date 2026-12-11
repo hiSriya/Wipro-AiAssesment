@@ -1,26 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "realtime-multimodal-voice-agent"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.11"
+# Core = everything the unit/integration tests and fake benchmarks import.
 dependencies = [
-  "fastapi",
-  "uvicorn[standard]",
-  "pydantic>=2",
-  "pyyaml",
-  "opencv-python",
   "numpy",
-  "sounddevice",
+  "opencv-python",
+  "pyyaml",
 ]
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-asyncio", "hypothesis", "pytest-benchmark"]
-webrtc = ["aiortc"]
-device = ["sounddevice", "numpy"]
-vad = ["silero-vad"]
+test = ["pytest"]
+# Live microphone/speaker I/O.
+live = ["sounddevice"]
+# Silero VAD (default backend in configs/default.yaml).
+vad = ["silero-vad", "torch"]
+# Phase 1 WebRTC loopback and AVA audio extraction scripts.
+webrtc = ["aiortc", "av"]
+# Optional DINOv2 visual selector.
 vision = ["torch", "transformers", "pillow"]
-local_phase3 = ["torch", "transformers", "accelerate", "qwen-vl-utils", "kokoro", "misaki", "soundfile"]
+# Real local ASR + VLM + TTS (Distil-Whisper, SmolVLM / Qwen2.5-VL, Kokoro).
+local_phase3 = [
+  "torch",
+  "transformers",
+  "accelerate",
+  "pillow",
+  "qwen-vl-utils",
+  "kokoro",
+  "misaki",
+  "soundfile",
+]
+
+# The code runs from the repository root (python -m scripts.<name>);
+# installing the project only installs its dependencies.
+[tool.setuptools]
+packages = []
 
 [tool.pytest.ini_options]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+pythonpath = ["."]

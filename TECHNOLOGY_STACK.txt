@@ -1,14 +1,48 @@
-Recommended baseline:
+Technology stack (what the code actually uses)
 
-- Python 3.11+ and asyncio for the event-driven pipeline.
-- FastAPI/Uvicorn for HTTP health endpoints and WebSocket streaming.
-- aiortc when browser-native WebRTC is required; WebSocket transport remains useful for the reproducible simulator.
-- PyAV/OpenCV for decoding and resizing video frames.
-- Silero VAD or WebRTC VAD for speech detection; start with a deterministic fake VAD in tests.
-- Pydantic for event/config validation.
-- Provider-neutral VLM and TTS adapter protocols; use local/mock providers for repeatable tests and configure a real provider later.
-- pytest, pytest-asyncio, and hypothesis for unit/integration/property tests.
-- pytest-benchmark or a dedicated asyncio benchmark runner for TTFAB and cancellation metrics.
-- Docker and a pinned requirements/lock file for reproducibility.
+Runtime
+- Python 3.11+ and asyncio. Stages are decoupled by bounded asyncio queues;
+  blocking model code runs in worker threads bridged by
+  src/common/threaded_stream.py, which also carries cooperative cancellation.
+- NumPy and OpenCV for frame decoding, resizing and JPEG encoding. PyAV is used
+  only by the WebRTC loopback and AVA audio-extraction scripts ([webrtc] extra).
+- PyYAML: configs/default.yaml -> typed dataclasses (src/common/config.py).
+  Validation is done in the dataclasses; unknown keys are rejected.
+- sounddevice (PortAudio) for microphone capture and low-latency speaker output
+  on one continuous output stream ([live] extra).
 
-Do not hard-code provider API keys. Put secrets in environment variables and keep them out of fixtures, logs, and reports.
+Speech and vision models (all local, Apache-2.0, no API keys)
+- VAD: Silero VAD (default via configs/default.yaml, [vad] extra). The
+  dependency-free energy VAD remains for tests. Silero is far more precise on
+  AVA-Speech (reports/phase1_vad_comparison.txt).
+- ASR: Distil-Whisper small.en behind the ASRAdapter protocol
+  (src/adapters/asr.py). Batch: it runs after the endpoint.
+- VLM: SmolVLM-256M-Instruct (default) or Qwen2.5-VL-3B-Instruct through
+  transformers, with TextIteratorStreamer for token streaming and a
+  StoppingCriteria tied to barge-in.
+- TTS: Kokoro-82M, streamed per phrase.
+
+Hardware requirement
+- The < 500 ms TTFAB target requires a CUDA GPU (roughly 8 GB VRAM for
+  SmolVLM + Kokoro + Whisper), or replacing the VLM adapter with a hosted model
+  that streams. On a CPU-only machine the same models take seconds to minutes
+  per turn; the code still runs, but cannot meet the target.
+
+Transport
+- aiortc WebRTC: an in-process loopback of recorded media only
+  (scripts/webrtc_loopback_phase1.py).
+- A network WebSocket/WebRTC server for browser clients is NOT implemented yet.
+  src/api/websocket.py is the message router such a server would call.
+
+Testing and reproducibility
+- pytest (unit + integration). Timing-sensitive tests use fake adapters,
+  including a threaded fake VLM that mimics step-wise model generation.
+- Benchmarks are plain scripts that write JSON to reports/metrics/ (tracked in
+  git): scripts/benchmark_phase3.py, tests/benchmarks/benchmark_barge_in.py.
+- Dockerfile for the test/benchmark environment; Makefile (Linux/macOS) and
+  make/test.ps1 (Windows).
+- Not yet done: a cross-platform lock file (for example uv.lock). pyproject.toml
+  lists dependencies, but its versions are not pinned.
+
+Do not hard-code provider API keys. Put secrets in environment variables and
+keep them out of fixtures, logs, and reports.

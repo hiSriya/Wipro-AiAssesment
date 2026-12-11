@@ -151,3 +151,27 @@ measure microphone detection-to-stop latency, and verify that no buffered
 audio leaks through the real playback device. That test depends on device
 permissions and hardware and is separate from this deterministic acceptance
 gate.
+
+
+UPDATE (barge-in wired to the live path)
+----------------------------------------
+The results above came from a controller with nothing running (fake playback,
+no generation), and stale-audio/duplicate counts were hard-coded in the
+benchmark. The live demo ignored speech during a response. Defects fixed:
+  - Two overlapping speech-start events crashed (StopIteration -> RuntimeError).
+  - The controller was single-use: a second response could not be interrupted.
+  - Cancelling the asyncio task did not stop model threads (asyncio.to_thread).
+
+Current implementation:
+  - start_response()/finish_response() give every response a fresh state; an
+    asyncio.Lock makes concurrent events return one acknowledgement.
+  - Order: set the cancel event and cancel tasks -> stop/flush playback -> wait
+    up to 100 ms for the tasks to exit -> acknowledge.
+  - Model worker threads observe the cancel event at their next step
+    (src/common/threaded_stream.py).
+  - scripts/live_multimodal_demo.py routes SpeechStarted during a response to
+    the controller (use headphones to avoid self-interruption).
+  - Benchmark tests/benchmarks/benchmark_barge_in.py interrupts a streaming
+    response and measures ack latency, generation-thread stop latency, stale
+    chunks and duplicate acknowledgements -> reports/metrics/barge_in.json.
+  - Still not measured: microphone-to-speaker-silence on real hardware.

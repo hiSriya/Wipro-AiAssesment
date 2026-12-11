@@ -1,12 +1,24 @@
-# Default local configuration.
-# Input: environment variables may override deployment-specific values.
-# Output: validated runtime settings consumed by src/common/config.py.
-transport: websocket
-audio_sample_rate: 16000
-audio_channels: 1
-audio_queue_size: 64
-video_queue_size: 16
-visual_buffer_seconds: 5
-visual_token_budget: 1200
-ttfab_target_ms: 500
-barge_in_target_ms: 150
+# Runtime configuration loaded by src/common/config.py::load_config.
+# Keys must match the Phase1Config / Phase2Config / LatencyTargets dataclass
+# fields exactly; unknown keys are rejected. No secrets belong here.
+
+phase1:
+  audio_sample_rate: 16000
+  audio_channels: 1
+  audio_queue_size: 64
+  video_queue_size: 16
+  vad_backend: silero          # energy | silero (silero needs the [vad] extra)
+  speech_end_silence_ms: 250   # counted inside the TTFAB budget
+  silero_threshold: 0.6        # speech probability; higher ignores more background noise
+  min_speech_ms: 200           # voiced audio needed before a sound counts as speech (silero)
+  energy_threshold: 0.005      # only used when vad_backend is energy
+
+phase2:
+  buffer_max_frames: 64
+  buffer_window_seconds: 10.0
+  token_budget: 1024
+  tokens_per_frame: 256
+
+targets:
+  ttfab_ms: 500
+  barge_in_ms: 150

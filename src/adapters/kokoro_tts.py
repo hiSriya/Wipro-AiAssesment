@@ -1,13 +1,23 @@
-"""Optional local Kokoro-82M streaming TTS adapter."""
+"""Optional local Kokoro-82M streaming TTS adapter.
+
+Kokoro's pipeline yields audio per phrase. Each phrase is converted to PCM and
+forwarded the moment it exists (previously the whole segment was synthesized
+before the first byte left the adapter), and synthesis stops between phrases
+once cancellation is set.
+"""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+import threading
+from collections.abc import AsyncIterator, Iterator
 from typing import Any
 
 from src.adapters.device import inference_device
 from src.common.contracts import AudioChunk
+from src.common.threaded_stream import iterate_in_thread
+
+KOKORO_SAMPLE_RATE = 24_000
 
 
 class KokoroTTS:
@@ -17,43 +27,46 @@ class KokoroTTS:
         self.voice = voice
         self.language = language
         self._pipeline: Any = None
+        self._load_lock = threading.Lock()
+
+    def warm_up(self) -> None:
+        """Load weights ahead of the first turn (blocking)."""
+        self._load()
 
     def _load(self) -> None:
-        if self._pipeline is not None:
-            return
-        try:
-            from kokoro import KPipeline
-        except ImportError as exc:
-            raise RuntimeError(
-                "KokoroTTS requires the optional kokoro and misaki packages"
-            ) from exc
-        self._pipeline = KPipeline(lang_code=self.language, device=inference_device())
+        with self._load_lock:
+            if self._pipeline is not None:
+                return
+            try:
+                from kokoro import KPipeline
+            except ImportError as exc:
+                raise RuntimeError(
+                    "KokoroTTS requires the optional kokoro and misaki packages"
+                ) from exc
+            self._pipeline = KPipeline(lang_code=self.language, device=inference_device())
 
     async def stream_audio(
-        self, text: str, sequence_id: int, cancel: object
+        self, text: str, sequence_id: int, cancel: asyncio.Event
     ) -> AsyncIterator[AudioChunk]:
-        if cancel.is_set():
-            return
-        await asyncio.to_thread(self._load)
-        if cancel.is_set():
-            return
-        chunks = await asyncio.to_thread(self._synthesize, text)
-        for payload in chunks:
-            if cancel.is_set():
-                return
-            yield AudioChunk(sequence_id, text, payload, sample_rate=24_000)
+        async for payload in iterate_in_thread(
+            lambda stop: self._synthesize(text, stop), cancel, name="kokoro-tts"
+        ):
+            yield AudioChunk(sequence_id, text, payload, sample_rate=KOKORO_SAMPLE_RATE)
 
-    def _synthesize(self, text: str) -> tuple[bytes, ...]:
-        import io
-        import wave
-
-        import numpy as np
-        import soundfile as sf
-
-        audio_chunks: list[bytes] = []
+    def _synthesize(self, text: str, stop: threading.Event) -> Iterator[bytes]:
+        self._load()
         for _, _, audio in self._pipeline(text, voice=self.voice):
-            buffer = io.BytesIO()
-            sf.write(buffer, np.asarray(audio), 24_000, format="WAV", subtype="PCM_16")
-            with wave.open(io.BytesIO(buffer.getvalue()), "rb") as wav:
-                audio_chunks.append(wav.readframes(wav.getnframes()))
-        return tuple(audio_chunks)
+            if stop.is_set():
+                return
+            if audio is not None:
+                yield float_audio_to_pcm16(audio)
+
+
+def float_audio_to_pcm16(audio: Any) -> bytes:
+    """Convert float audio in [-1, 1] (numpy array or torch tensor) to PCM16 LE."""
+    import numpy as np
+
+    if hasattr(audio, "detach"):
+        audio = audio.detach().cpu().numpy()
+    samples = np.clip(np.asarray(audio, dtype=np.float32).reshape(-1), -1.0, 1.0)
+    return (samples * 32767.0).astype("<i2").tobytes()

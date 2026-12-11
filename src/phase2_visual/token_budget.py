@@ -40,10 +40,10 @@ class TokenBudgetEnforcer:
             estimated_cost = next_cost
 
         accepted.sort(key=lambda item: item.frame.capture_timestamp)
-        self.metrics.selected_frames += len(accepted)
+        # Per-build values (see Phase2Metrics): assign, never accumulate.
+        self.metrics.selected_frames = len(accepted)
         self.metrics.estimated_token_cost = estimated_cost
         dropped = len(candidates) - len(accepted)
-        self.metrics.dropped_frames += dropped
         scores = tuple(item.score for item in accepted)
         reasons = {
             item.frame.sequence_id: item.score.reasons for item in accepted
