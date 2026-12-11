@@ -50,7 +50,18 @@ class SmolVLM:
                 content.append(
                     {"type": "image", "image": Image.open(BytesIO(frame.payload)).convert("RGB")}
                 )
-        content.append({"type": "text", "text": request.transcript})
+        content.append(
+            {
+                "type": "text",
+                "text": (
+                    "You are a conversational multimodal voice assistant. Answer the user's "
+                    "spoken request directly and briefly. If the user is greeting you, greet "
+                    "them back. Use the image only when it helps answer the request; do not "
+                    "describe the image unprompted. User said: "
+                    f"{request.transcript}"
+                ),
+            }
+        )
         messages = [{"role": "user", "content": content}]
         output = await asyncio.to_thread(
             self._pipeline, text=messages, max_new_tokens=96
